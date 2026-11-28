@@ -36,7 +36,7 @@ describe("display formatting", () => {
   })
 
   it("generates stable one-based skeleton identities", () => {
-    expect(generateN(3)).toEqual([1, 2, 3])
-    expect(generateN(-1)).toEqual([])
+    expect(generateN(3)).toStrictEqual([1, 2, 3])
+    expect(generateN(-1)).toStrictEqual([])
   })
 })

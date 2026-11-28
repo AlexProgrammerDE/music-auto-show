@@ -104,11 +104,11 @@ describe("live frame timing", () => {
 
     expect(
       liveAnalysisHistory().map(({ bass, beatActivation }) => ({ bass, beatActivation })),
-    ).toEqual([
+    ).toStrictEqual([
       { bass: 0.2, beatActivation: 0.4 },
       { bass: 0.8, beatActivation: 0.7 },
     ])
-    expect(liveSpectrogramFrames().map((frame) => frame.bins)).toEqual([
+    expect(liveSpectrogramFrames().map((frame) => frame.bins)).toStrictEqual([
       [0.1, 0.9],
       [0.8, 0.2],
     ])
@@ -132,7 +132,7 @@ describe("live frame timing", () => {
     }
 
     expect(liveAnalysisHistory()).toHaveLength(2)
-    expect(liveSpectrogramFrames().map((frame) => frame.bins)).toEqual([[2], [3]])
+    expect(liveSpectrogramFrames().map((frame) => frame.bins)).toStrictEqual([[2], [3]])
   })
 
   test("uses a faster attack than release for responsive stable envelopes", () => {

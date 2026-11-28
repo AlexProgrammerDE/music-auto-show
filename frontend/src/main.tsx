@@ -10,8 +10,8 @@ import { TooltipProvider } from "@/components/ui/tooltip.tsx"
 
 import { routeTree } from "./routeTree.gen"
 
-window.addEventListener("vite:preloadError", () => {
-  window.location.reload()
+globalThis.addEventListener("vite:preloadError", () => {
+  globalThis.location.reload()
 })
 
 const queryClient = new QueryClient({

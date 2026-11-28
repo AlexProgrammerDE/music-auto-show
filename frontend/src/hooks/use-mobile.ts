@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react"
 const mobileQuery = "(max-width: 767px)"
 
 function subscribe(onChange: () => void) {
-  const media = window.matchMedia(mobileQuery)
+  const media = globalThis.matchMedia(mobileQuery)
   media.addEventListener("change", onChange)
   return () => {
     media.removeEventListener("change", onChange)
@@ -11,7 +11,7 @@ function subscribe(onChange: () => void) {
 }
 
 function getSnapshot() {
-  return window.matchMedia(mobileQuery).matches
+  return globalThis.matchMedia(mobileQuery).matches
 }
 
 export function useMobile() {

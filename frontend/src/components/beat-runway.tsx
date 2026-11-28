@@ -227,23 +227,23 @@ export function BeatRunway({
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return undefined
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const reducedMotion = globalThis.matchMedia("(prefers-reduced-motion: reduce)")
     let animationFrame: number | undefined
     const draw = (now: number) => {
       render(now)
     }
     const animate = (now: number) => {
       draw(now)
-      animationFrame = window.requestAnimationFrame(animate)
+      animationFrame = globalThis.requestAnimationFrame(animate)
     }
     const stop = () => {
-      if (animationFrame !== undefined) window.cancelAnimationFrame(animationFrame)
+      if (animationFrame !== undefined) globalThis.cancelAnimationFrame(animationFrame)
       animationFrame = undefined
     }
     const start = () => {
       stop()
       if (tracking && !reducedMotion.matches) {
-        animationFrame = window.requestAnimationFrame(animate)
+        animationFrame = globalThis.requestAnimationFrame(animate)
       } else {
         draw(performance.now())
       }

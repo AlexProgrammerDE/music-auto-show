@@ -136,7 +136,8 @@ function chooseConfigFile() {
         resolve(undefined)
         return
       }
-      resolve(file.text().then((json) => ({ json, name: file.name })))
+      const read = async () => ({ json: await file.text(), name: file.name })
+      resolve(read())
     })
     input.click()
   })

@@ -35,7 +35,7 @@ function useCanvasRender(
     let animationFrame = 0
     const drawFrame = (now: number) => {
       render(now)
-      animationFrame = window.requestAnimationFrame(drawFrame)
+      animationFrame = globalThis.requestAnimationFrame(drawFrame)
     }
     const resizeObserver = new ResizeObserver(([entry]) => {
       if (!entry) return
@@ -47,9 +47,9 @@ function useCanvasRender(
     })
     resizeObserver.observe(canvas)
     themeObserver.observe(document.documentElement, { attributeFilter: ["class"] })
-    if (animate) animationFrame = window.requestAnimationFrame(drawFrame)
+    if (animate) animationFrame = globalThis.requestAnimationFrame(drawFrame)
     return () => {
-      window.cancelAnimationFrame(animationFrame)
+      globalThis.cancelAnimationFrame(animationFrame)
       resizeObserver.disconnect()
       themeObserver.disconnect()
     }

@@ -53,9 +53,9 @@ import { deriveRuntimePresentation, type RuntimePresentation } from "@/lib/runti
 import { ShowApi, runShowApi } from "@/lib/show-api"
 import { cn } from "@/lib/utils"
 
-const StageView = lazy(() =>
-  import("@/components/stage-view").then((module) => ({ default: module.StageView })),
-)
+const StageView = lazy(async () => ({
+  default: (await import("@/components/stage-view")).StageView,
+}))
 const AmbientVisualizer = lazy(() => import("@/components/ambient-visualizer"))
 
 export const Route = createFileRoute("/")({

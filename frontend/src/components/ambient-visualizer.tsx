@@ -252,7 +252,7 @@ export default function AmbientVisualizer({
     let animationFrame = 0
     const animate = (now: number) => {
       render(now)
-      animationFrame = window.requestAnimationFrame(animate)
+      animationFrame = globalThis.requestAnimationFrame(animate)
     }
     const resizeObserver = new ResizeObserver(([entry]) => {
       if (!entry) return
@@ -264,9 +264,9 @@ export default function AmbientVisualizer({
     })
     resizeObserver.observe(canvas)
     themeObserver.observe(document.documentElement, { attributeFilter: ["class"] })
-    animationFrame = window.requestAnimationFrame(animate)
+    animationFrame = globalThis.requestAnimationFrame(animate)
     return () => {
-      window.cancelAnimationFrame(animationFrame)
+      globalThis.cancelAnimationFrame(animationFrame)
       resizeObserver.disconnect()
       themeObserver.disconnect()
     }
