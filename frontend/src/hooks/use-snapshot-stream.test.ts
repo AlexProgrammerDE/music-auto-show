@@ -63,7 +63,7 @@ describe("snapshotStreamAtom", () => {
 
     unmount()
     await vi.waitFor(() => {
-      expect([...interrupted].toSorted()).toEqual(["live-frames", "snapshots"])
+      expect([...interrupted].toSorted()).toStrictEqual(["live-frames", "snapshots"])
     })
     expect(invalidate).not.toHaveBeenCalled()
   })

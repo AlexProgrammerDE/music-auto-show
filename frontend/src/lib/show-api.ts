@@ -76,7 +76,7 @@ export class ShowApi extends Context.Service<ShowApi, ShowApiShape>()(
 ) {}
 
 const transport = createGrpcWebTransport({
-  baseUrl: `${window.location.origin}/api`,
+  baseUrl: `${globalThis.location.origin}/api`,
   useBinaryFormat: true,
 })
 const client = createClient(MusicAutoShowService, transport)

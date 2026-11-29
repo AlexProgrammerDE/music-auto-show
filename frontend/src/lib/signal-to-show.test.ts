@@ -6,7 +6,7 @@ import { assignFrequencyBands, signalPath } from "@/lib/signal-to-show"
 describe("signal-to-show model", () => {
   test("describes the live drivers for each lighting algorithm", () => {
     const split = signalPath(VisualizationMode.FREQUENCY_SPLIT)[1]
-    expect(split?.drivers).toEqual([
+    expect(split?.drivers).toStrictEqual([
       EffectDriver.BASS,
       EffectDriver.MID,
       EffectDriver.HIGH,

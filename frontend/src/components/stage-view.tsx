@@ -1147,7 +1147,7 @@ export function StageView({
       }
       canvas.addEventListener("keydown", handleKeyDown)
 
-      const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)")
+      const reducedMotionQuery = globalThis.matchMedia("(prefers-reduced-motion: reduce)")
       const applyMotionPreference = () => {
         runtime.reducedMotion = reducedMotionQuery.matches
         runtime.controls.enableDamping = !runtime.reducedMotion

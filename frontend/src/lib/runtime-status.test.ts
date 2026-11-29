@@ -77,7 +77,7 @@ describe("deriveDmxPresentation", () => {
       lastError: "write failed",
     })
 
-    expect(deriveDmxPresentation(runtime)).toEqual({
+    expect(deriveDmxPresentation(runtime)).toStrictEqual({
       active: true,
       failed: true,
       label: "Error",

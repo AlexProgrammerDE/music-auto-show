@@ -41,16 +41,16 @@ function tempoNearReference(reference: number, incoming: number) {
   if (reference <= 0 || incoming <= 0) {
     return { harmonic: false, tempo: incoming }
   }
-  const candidates = [
-    { harmonic: false, tempo: incoming },
+  let closest = { harmonic: false, tempo: incoming }
+  for (const candidate of [
     { harmonic: true, tempo: incoming * 0.5 },
     { harmonic: true, tempo: incoming * 2 },
-  ]
-  const closest = candidates.reduce((best, candidate) =>
-    relativeTempoError(reference, candidate.tempo) < relativeTempoError(reference, best.tempo)
-      ? candidate
-      : best,
-  )
+  ]) {
+    if (
+      relativeTempoError(reference, candidate.tempo) < relativeTempoError(reference, closest.tempo)
+    )
+      closest = candidate
+  }
   if (
     closest.harmonic &&
     relativeTempoError(reference, closest.tempo) <= HARMONIC_TEMPO_TOLERANCE

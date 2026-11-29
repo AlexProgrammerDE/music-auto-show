@@ -21,7 +21,7 @@ describe("stage view model", () => {
       amber: 32,
       dimmer: 255,
     })
-    expect(fixtureColor(state)).toEqual({ red: 255, green: 81.6, blue: 64 })
+    expect(fixtureColor(state)).toStrictEqual({ red: 255, green: 81.6, blue: 64 })
     expect(fixtureBrightness(state)).toBe(1)
   })
 
@@ -77,7 +77,7 @@ describe("stage view model", () => {
       Array.from({ length: 16 }, (_, emitterIndex) =>
         strobePatternLevel(18, emitterIndex, 16, 0, 0.5, true),
       ),
-    ).toEqual(Array.from({ length: 16 }, () => 0.6))
+    ).toStrictEqual(Array.from({ length: 16 }, () => 0.6))
   })
 
   it("previews Techno Derby chase patterns as deterministic selective groups", () => {
@@ -88,7 +88,7 @@ describe("stage view model", () => {
       strobePatternLevel(1, emitterIndex, 16, 0.5, 0.5),
     )
 
-    expect(firstFrame).toEqual(repeatedFrame)
+    expect(firstFrame).toStrictEqual(repeatedFrame)
     expect(firstFrame.filter((level) => level === 1)).toHaveLength(1)
     expect(strobePatternLevel(0, 0, 16, 0.5, 0.5)).toBe(0)
   })
@@ -107,6 +107,6 @@ describe("stage view model", () => {
 
   it("caps beams that do not point toward the floor", () => {
     const target = beamTargetFromDirection({ x: 0, y: 3, z: 0 }, { x: 0, y: 1, z: 0 }, 5)
-    expect(target).toEqual({ x: 0, y: 8, z: 0 })
+    expect(target).toStrictEqual({ x: 0, y: 8, z: 0 })
   })
 })

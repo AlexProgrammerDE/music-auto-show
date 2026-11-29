@@ -26,7 +26,7 @@ function driverLabel(driver: EffectDriver) {
 
 export function SignalToShow({ runtime }: { readonly runtime: EffectRuntimeStatus | undefined }) {
   const mode = runtime?.visualizationMode ?? VisualizationMode.ENERGY
-  const active = new Set(runtime?.activeDrivers ?? [])
+  const active = new Set(runtime?.activeDrivers)
   return (
     <SectionPanel
       title="Signal to show"
