@@ -49,7 +49,7 @@ zip = { version = "9.7", default-features = false }
 bluer = { version = "0.17.4", features = ["bluetoothd"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-windows = { version = "0.62.2", features = [
+windows = { version = "0.101.0", features = [
   "Devices_Enumeration",
   "Foundation",
   "Media_Audio",
@@ -61,7 +61,7 @@ protoc-bin-vendored = "3.2"
 tonic-prost-build = "0.14.6"
 
 [dev-dependencies]
-approx = "0.5"
+approx = "0.7"
 
 [profile.release]
 lto = "thin"
