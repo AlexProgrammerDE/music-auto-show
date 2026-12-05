@@ -48,7 +48,7 @@
   "devDependencies": {
     "@effect/tsgo": "0.76.0",
     "@shadcn/lint": "0.2.5",
-    "@tanstack/eslint-plugin-query": "5.108.4",
+    "@tanstack/eslint-plugin-query": "5.108.5",
     "@tanstack/eslint-plugin-router": "1.162.0",
     "@tanstack/router-plugin": "^1.168.22",
     "@types/node": "^26.0.0",
