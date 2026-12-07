@@ -429,7 +429,8 @@
     "shadcn/no-raw-colors": "error",
     "shadcn/no-unknown-classes": "error",
     "shadcn/require-static-classes": "error",
-    "typescript/prefer-optional-chain": "error"
+    "typescript/prefer-optional-chain": "error",
+    "effecttsgo/promise-race-in-effect": "error"
   },
   "extends": [
     "./node_modules/@effect/tsgo/oxlint-presets/strict.json",
