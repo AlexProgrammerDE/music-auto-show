@@ -236,7 +236,10 @@ function SettingsPage() {
   }
   const saveMutation = useMutation({
     mutationFn: (nextConfig: typeof config) =>
-      runShowApi(Effect.flatMap(ShowApi, (api) => api.updateConfig(nextConfig))),
+      ShowApi.pipe(
+        Effect.flatMap((api) => api.updateConfig(nextConfig)),
+        runShowApi,
+      ),
     onSuccess: (saved) => {
       queryClient.setQueryData(showQueryKeys.config, saved)
       void queryClient.invalidateQueries({ queryKey: showQueryKeys.snapshot })
@@ -296,7 +299,10 @@ function SettingsPage() {
 
   const importMutation = useMutation({
     mutationFn: (json: string) =>
-      runShowApi(Effect.flatMap(ShowApi, (api) => api.importConfig(json))),
+      ShowApi.pipe(
+        Effect.flatMap((api) => api.importConfig(json)),
+        runShowApi,
+      ),
     onSuccess: (saved) => {
       applyLoadedConfig(saved, `Loaded ${saved.name}`)
     },
@@ -304,7 +310,11 @@ function SettingsPage() {
   })
 
   const resetMutation = useMutation({
-    mutationFn: () => runShowApi(Effect.flatMap(ShowApi, (api) => api.resetConfig)),
+    mutationFn: () =>
+      ShowApi.pipe(
+        Effect.flatMap((api) => api.resetConfig),
+        runShowApi,
+      ),
     onSuccess: (saved) => {
       applyLoadedConfig(saved, "New show configuration created")
     },
@@ -312,7 +322,11 @@ function SettingsPage() {
   })
 
   const exportMutation = useMutation({
-    mutationFn: () => runShowApi(Effect.flatMap(ShowApi, (api) => api.exportConfig)),
+    mutationFn: () =>
+      ShowApi.pipe(
+        Effect.flatMap((api) => api.exportConfig),
+        runShowApi,
+      ),
     onSuccess: ({ json, filename }) => {
       downloadConfig(json, filename)
       toast.success(`Saved ${filename}`)

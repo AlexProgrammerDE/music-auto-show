@@ -33,7 +33,10 @@ export function BluetoothReceiverPanel() {
 
   const pairingMutation = useMutation({
     mutationFn: (enabled: boolean) =>
-      runShowApi(Effect.flatMap(ShowApi, (api) => api.setBluetoothReceiverPairing(enabled))),
+      ShowApi.pipe(
+        Effect.flatMap((api) => api.setBluetoothReceiverPairing(enabled)),
+        runShowApi,
+      ),
     onSuccess: (status) => {
       publishStatus(status)
       toast.success(status.statusMessage)
@@ -49,8 +52,8 @@ export function BluetoothReceiverPanel() {
       readonly action: DeviceAction
       readonly deviceId: string
     }) =>
-      runShowApi(
-        Effect.flatMap(ShowApi, (api) => {
+      ShowApi.pipe(
+        Effect.flatMap((api) => {
           const actions = {
             connect: () => api.connectBluetoothReceiverDevice(deviceId),
             disconnect: () => api.disconnectBluetoothReceiverDevice(deviceId),
@@ -58,6 +61,7 @@ export function BluetoothReceiverPanel() {
           }
           return actions[action]()
         }),
+        runShowApi,
       ),
     onSuccess: (status) => {
       publishStatus(status)

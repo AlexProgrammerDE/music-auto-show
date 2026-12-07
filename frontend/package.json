@@ -5,15 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && tsc -b",
+    "build": "vite build && tsrs -b",
     "lint": "oxlint .",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
-    "typecheck": "vite build --emptyOutDir=false && tsc -b",
+    "typecheck": "vite build --emptyOutDir=false && tsrs -b",
     "test": "vitest run",
     "check": "bun run format:check && bun run typecheck && bun run lint && bun run test && bun run knip",
     "preview": "vite preview",
-    "prepare": "effect-tsgo patch --no-typescript --oxlint",
+    "prepare": "effect-tsgo patch --no-typescript --oxlint --tsrs",
     "fix": "oxlint --fix . && bun run format",
     "knip": "knip"
   },
@@ -63,7 +63,7 @@
     "knip": "6.52.0",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
-    "oxlint-tsgolint": "7.0.2009",
+    "tsrs": "7.1.0-beta.tsrs9",
     "typescript": "~7.0.0",
     "vite": "^8",
     "vitest": "^4.1.10"

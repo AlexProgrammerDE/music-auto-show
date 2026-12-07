@@ -13,27 +13,47 @@ export const showQueryKeys = {
 
 export const snapshotQueryOptions = queryOptions({
   queryKey: showQueryKeys.snapshot,
-  queryFn: () => runShowApi(Effect.flatMap(ShowApi, (api) => api.getSnapshot)),
+  queryFn: () =>
+    ShowApi.pipe(
+      Effect.flatMap((api) => api.getSnapshot),
+      runShowApi,
+    ),
   refetchInterval: 2000,
 })
 
 export const configQueryOptions = queryOptions({
   queryKey: showQueryKeys.config,
-  queryFn: () => runShowApi(Effect.flatMap(ShowApi, (api) => api.getConfig)),
+  queryFn: () =>
+    ShowApi.pipe(
+      Effect.flatMap((api) => api.getConfig),
+      runShowApi,
+    ),
 })
 
 export const audioDevicesQueryOptions = queryOptions({
   queryKey: showQueryKeys.audioDevices,
-  queryFn: () => runShowApi(Effect.flatMap(ShowApi, (api) => api.listAudioDevices)),
+  queryFn: () =>
+    ShowApi.pipe(
+      Effect.flatMap((api) => api.listAudioDevices),
+      runShowApi,
+    ),
 })
 
 export const bluetoothReceiverQueryOptions = queryOptions({
   queryKey: showQueryKeys.bluetoothReceiver,
-  queryFn: () => runShowApi(Effect.flatMap(ShowApi, (api) => api.getBluetoothReceiverStatus)),
+  queryFn: () =>
+    ShowApi.pipe(
+      Effect.flatMap((api) => api.getBluetoothReceiverStatus),
+      runShowApi,
+    ),
   refetchInterval: 2000,
 })
 
 export const grandMa2FixtureTypesQueryOptions = queryOptions({
   queryKey: showQueryKeys.grandMa2FixtureTypes,
-  queryFn: () => runShowApi(Effect.flatMap(ShowApi, (api) => api.listGrandMa2FixtureTypes)),
+  queryFn: () =>
+    ShowApi.pipe(
+      Effect.flatMap((api) => api.listGrandMa2FixtureTypes),
+      runShowApi,
+    ),
 })

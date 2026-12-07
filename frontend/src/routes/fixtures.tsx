@@ -186,7 +186,10 @@ function FixturesPage() {
 
   const updateMutation = useMutation({
     mutationFn: (nextConfig: typeof config) =>
-      runShowApi(Effect.flatMap(ShowApi, (api) => api.updateConfig(nextConfig))),
+      ShowApi.pipe(
+        Effect.flatMap((api) => api.updateConfig(nextConfig)),
+        runShowApi,
+      ),
     onSuccess: (saved) => {
       queryClient.setQueryData(showQueryKeys.config, saved)
       void queryClient.invalidateQueries({ queryKey: showQueryKeys.snapshot })
@@ -200,7 +203,10 @@ function FixturesPage() {
   const importMutation = useMutation({
     mutationFn: async (file: File) => {
       const xml = new Uint8Array(await file.arrayBuffer())
-      return runShowApi(Effect.flatMap(ShowApi, (api) => api.importGrandMa2Fixture(file.name, xml)))
+      return ShowApi.pipe(
+        Effect.flatMap((api) => api.importGrandMa2Fixture(file.name, xml)),
+        runShowApi,
+      )
     },
     onSuccess: (result) => {
       queryClient.setQueryData(showQueryKeys.config, result.config)

@@ -2,7 +2,7 @@ import { Duration, Effect, Schedule } from "effect"
 
 const retrySchedule = Schedule.exponential("250 millis", 1.5).pipe(
   Schedule.modifyDelay(({ duration }) =>
-    Effect.succeed(Duration.min(duration, Duration.seconds(5))),
+    duration.pipe(Duration.min(Duration.seconds(5)), Effect.succeed),
   ),
 )
 const reconnectSchedule = Schedule.spaced(250)

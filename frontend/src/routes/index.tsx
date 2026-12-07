@@ -406,7 +406,10 @@ function LiveDashboard() {
 
   const commandMutation = useMutation({
     mutationFn: (command: ShowCommand) =>
-      runShowApi(Effect.flatMap(ShowApi, (api) => api.controlShow(command))),
+      ShowApi.pipe(
+        Effect.flatMap((api) => api.controlShow(command)),
+        runShowApi,
+      ),
     onSuccess: (result) => {
       toast[result.success ? "success" : "error"](result.message)
       void queryClient.invalidateQueries({ queryKey: showQueryKeys.snapshot })
@@ -416,7 +419,10 @@ function LiveDashboard() {
 
   const blackoutMutation = useMutation({
     mutationFn: (enabled: boolean) =>
-      runShowApi(Effect.flatMap(ShowApi, (api) => api.setBlackout(enabled))),
+      ShowApi.pipe(
+        Effect.flatMap((api) => api.setBlackout(enabled)),
+        runShowApi,
+      ),
     onSuccess: (result) => {
       toast[result.success ? "success" : "error"](result.message)
       void queryClient.invalidateQueries({ queryKey: showQueryKeys.snapshot })
@@ -427,14 +433,23 @@ function LiveDashboard() {
   const recordingMutation = useMutation({
     mutationFn: async (action: "start" | "stop" | "clear") => {
       if (action === "start") {
-        await runShowApi(Effect.flatMap(ShowApi, (api) => api.startRecording))
+        await ShowApi.pipe(
+          Effect.flatMap((api) => api.startRecording),
+          runShowApi,
+        )
         return
       }
       if (action === "clear") {
-        await runShowApi(Effect.flatMap(ShowApi, (api) => api.clearRecording))
+        await ShowApi.pipe(
+          Effect.flatMap((api) => api.clearRecording),
+          runShowApi,
+        )
         return
       }
-      const result = await runShowApi(Effect.flatMap(ShowApi, (api) => api.stopRecording))
+      const result = await ShowApi.pipe(
+        Effect.flatMap((api) => api.stopRecording),
+        runShowApi,
+      )
       if (result.wav.length > 0) {
         const bytes = Uint8Array.from(result.wav)
         const blob = new Blob([bytes.buffer], { type: "audio/wav" })
