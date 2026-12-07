@@ -1,0 +1,253 @@
+import { Cause, Effect, Option, Queue, Schedule } from "effect"
+import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity"
+
+import type {
+  BluetoothReceiverStatus,
+  ShowCommand,
+  ShowConfig,
+  ShowSnapshot,
+} from "@/gen/music_auto_show/v1/music_auto_show_pb"
+import { ShowApi, showApiLayer } from "@/lib/show-api"
+import { reconnectSnapshotStream } from "@/lib/snapshot-stream"
+
+/** Reactivity keys that mutations invalidate after they succeed. */
+const showKeys = {
+  snapshot: "show/snapshot",
+  audioDevices: "show/audio-devices",
+  grandMa2FixtureTypes: "show/grandma2-fixture-types",
+} as const
+
+const showRuntime = Atom.runtime(showApiLayer)
+
+// Each fetch retries twice, after 1 and 2 seconds.
+const fetchRetry = { times: 2, schedule: Schedule.exponential("1 second") }
+const pollInterval = "2 seconds"
+// Loaders show cached data and refresh it in the background after this time.
+const staleTimeMs = 15_000
+// Unused query data stays cached for this time.
+const cacheTime = "5 minutes"
+
+type ResultAtom<A, E> = Atom.Atom<AsyncResult.AsyncResult<A, E>>
+
+function fetchAtom<A, E>(effect: Effect.Effect<A, E, ShowApi>) {
+  return showRuntime.atom(Effect.retry(effect, fetchRetry))
+}
+
+/**
+ * Makes a query atom that a mutation can set to a value the server returned.
+ * A refresh keeps the newest value on screen until the server responds.
+ */
+function settable<A, E>(query: ResultAtom<A, E>) {
+  return Atom.writable(
+    (get): AsyncResult.AsyncResult<A, E> => {
+      const result = get(query)
+      const current = get.self<AsyncResult.AsyncResult<A, E>>()
+      if (Option.isNone(current)) return result
+      if (AsyncResult.isFailure(result)) return AsyncResult.replacePrevious(result, current)
+      return result.waiting ? AsyncResult.waiting(current.value) : result
+    },
+    (ctx, value: A) => {
+      ctx.setSelf(AsyncResult.success(value))
+    },
+    (refresh) => {
+      refresh(query)
+    },
+  )
+}
+
+/**
+ * The latest show snapshot. The snapshot stream updates it while it is connected.
+ * The atom also fetches a snapshot every 2 seconds and after mutations that
+ * invalidate it. A failed later fetch keeps the current snapshot.
+ */
+export const snapshotAtom = showRuntime
+  .atom((get) => {
+    const publish = (snapshot: ShowSnapshot) => {
+      get.setSelf(AsyncResult.success(snapshot))
+    }
+    return Effect.gen(function* () {
+      const api = yield* ShowApi
+      const reactivity = yield* Reactivity.Reactivity
+      const refetchRequests = yield* Queue.sliding<undefined>(1)
+      const fetchSnapshot = Effect.retry(api.getSnapshot, fetchRetry)
+      const requestRefetch = () => {
+        Queue.offerUnsafe(refetchRequests, undefined)
+      }
+
+      yield* Effect.acquireRelease(
+        Effect.sync(() => reactivity.registerUnsafe([showKeys.snapshot], requestRefetch)),
+        (unregister) => Effect.sync(unregister),
+      )
+      // Fetch after each request, or after 2 seconds without one.
+      yield* Queue.take(refetchRequests).pipe(
+        Effect.timeoutOption(pollInterval),
+        Effect.andThen(fetchSnapshot),
+        Effect.tap((snapshot) =>
+          Effect.sync(() => {
+            publish(snapshot)
+          }),
+        ),
+        Effect.ignore,
+        Effect.forever,
+        Effect.forkScoped,
+      )
+      // The stream reconnects after RPC failures. If it dies, fetch the snapshot at once.
+      yield* reconnectSnapshotStream(api.watchSnapshots(publish)).pipe(
+        Effect.onError((cause) =>
+          Cause.hasInterruptsOnly(cause) ? Effect.void : Effect.sync(requestRefetch),
+        ),
+        Effect.ignoreCause,
+        Effect.forkScoped,
+      )
+      return yield* fetchSnapshot
+    })
+  })
+  .pipe(Atom.keepAlive)
+
+export const configAtom = ShowApi.pipe(
+  Effect.flatMap((api) => api.getConfig),
+  fetchAtom,
+  settable,
+  Atom.setIdleTTL(cacheTime),
+)
+
+export const audioDevicesAtom = ShowApi.pipe(
+  Effect.flatMap((api) => api.listAudioDevices),
+  fetchAtom,
+  Atom.withReactivity([showKeys.audioDevices]),
+  Atom.setIdleTTL(cacheTime),
+)
+
+export const grandMa2FixtureTypesAtom = ShowApi.pipe(
+  Effect.flatMap((api) => api.listGrandMa2FixtureTypes),
+  fetchAtom,
+  Atom.withReactivity([showKeys.grandMa2FixtureTypes]),
+  Atom.setIdleTTL(cacheTime),
+)
+
+/** Polls the Bluetooth receiver every 2 seconds while a component reads it. */
+export const bluetoothReceiverAtom = ShowApi.pipe(
+  Effect.flatMap((api) => api.getBluetoothReceiverStatus),
+  fetchAtom,
+  Atom.withRefresh(pollInterval),
+  settable,
+)
+
+export const controlShowAtom = showRuntime.fn(
+  (command: ShowCommand) => ShowApi.pipe(Effect.flatMap((api) => api.controlShow(command))),
+  { reactivityKeys: [showKeys.snapshot] },
+)
+
+export const setBlackoutAtom = showRuntime.fn(
+  (enabled: boolean) => ShowApi.pipe(Effect.flatMap((api) => api.setBlackout(enabled))),
+  { reactivityKeys: [showKeys.snapshot] },
+)
+
+export type RecordingAction = "start" | "stop" | "clear"
+
+/** Runs a recording action. Only `stop` returns the recording. */
+export const recordingAtom = showRuntime.fn(
+  (action: RecordingAction) =>
+    ShowApi.pipe(
+      Effect.flatMap((api) => {
+        if (action === "stop") return api.stopRecording.pipe(Effect.asSome)
+        const run = action === "start" ? api.startRecording : api.clearRecording
+        return run.pipe(Effect.as(Option.none()))
+      }),
+    ),
+  { reactivityKeys: [showKeys.snapshot] },
+)
+
+export const updateConfigAtom = showRuntime.fn(
+  (config: ShowConfig) =>
+    ShowApi.pipe(
+      Effect.flatMap((api) => api.updateConfig(config)),
+      Effect.tap((saved) => Atom.set(configAtom, saved)),
+    ),
+  { reactivityKeys: [showKeys.snapshot] },
+)
+
+export const importConfigAtom = showRuntime.fn(
+  (json: string) =>
+    ShowApi.pipe(
+      Effect.flatMap((api) => api.importConfig(json)),
+      Effect.tap((saved) => Atom.set(configAtom, saved)),
+    ),
+  { reactivityKeys: [showKeys.snapshot] },
+)
+
+export const resetConfigAtom = showRuntime.fn(
+  () =>
+    ShowApi.pipe(
+      Effect.flatMap((api) => api.resetConfig),
+      Effect.tap((saved) => Atom.set(configAtom, saved)),
+    ),
+  { reactivityKeys: [showKeys.snapshot] },
+)
+
+export const exportConfigAtom = showRuntime.fn(() =>
+  ShowApi.pipe(Effect.flatMap((api) => api.exportConfig)),
+)
+
+export const importGrandMa2FixtureAtom = showRuntime.fn(
+  (file: File) =>
+    Effect.promise(() => file.arrayBuffer()).pipe(
+      Effect.flatMap((buffer) =>
+        ShowApi.pipe(
+          Effect.flatMap((api) => api.importGrandMa2Fixture(file.name, new Uint8Array(buffer))),
+        ),
+      ),
+      Effect.tap((result) => Atom.set(configAtom, result.config)),
+    ),
+  { reactivityKeys: [showKeys.grandMa2FixtureTypes] },
+)
+
+function bluetoothMutation<Arg, E>(
+  run: (arg: Arg) => Effect.Effect<BluetoothReceiverStatus, E, ShowApi>,
+) {
+  return showRuntime.fn(
+    (arg: Arg) => run(arg).pipe(Effect.tap((status) => Atom.set(bluetoothReceiverAtom, status))),
+    { reactivityKeys: [showKeys.audioDevices] },
+  )
+}
+
+export const bluetoothPairingAtom = bluetoothMutation((enabled: boolean) =>
+  ShowApi.pipe(Effect.flatMap((api) => api.setBluetoothReceiverPairing(enabled))),
+)
+
+export type BluetoothDeviceAction = "connect" | "disconnect" | "forget"
+
+export const bluetoothDeviceAtom = bluetoothMutation(
+  ({ action, deviceId }: { readonly action: BluetoothDeviceAction; readonly deviceId: string }) =>
+    ShowApi.pipe(
+      Effect.flatMap((api) => {
+        const actions = {
+          connect: () => api.connectBluetoothReceiverDevice(deviceId),
+          disconnect: () => api.disconnectBluetoothReceiverDevice(deviceId),
+          forget: () => api.forgetBluetoothReceiverDevice(deviceId),
+        }
+        return actions[action]()
+      }),
+    ),
+)
+
+/**
+ * Loads query atoms before a route renders. A failed atom loads again. A stale
+ * atom shows its cached value and refreshes in the background.
+ */
+export async function loadAtoms(
+  registry: AtomRegistry.AtomRegistry,
+  atoms: readonly ResultAtom<unknown, unknown>[],
+) {
+  const now = Date.now()
+  await Promise.all(
+    atoms.map((atom) => {
+      const current = registry.get(atom)
+      const failed = AsyncResult.isFailure(current)
+      const stale =
+        AsyncResult.isSuccess(current) && !current.waiting && now - current.timestamp > staleTimeMs
+      if (failed || stale) registry.refresh(atom)
+      return Effect.runPromise(AtomRegistry.getResult(registry, atom, { suspendOnWaiting: failed }))
+    }),
+  )
+}

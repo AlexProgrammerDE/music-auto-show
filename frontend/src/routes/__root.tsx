@@ -1,6 +1,6 @@
 import { HouseIcon, WarningCircleIcon } from "@phosphor-icons/react"
-import type { QueryClient } from "@tanstack/react-query"
 import { createRootRouteWithContext, Link, Outlet, useRouter } from "@tanstack/react-router"
+import type { AtomRegistry } from "effect/reactivity"
 import { NuqsAdapter } from "nuqs/adapters/tanstack-router"
 
 import { AppShell } from "@/components/app-shell"
@@ -17,7 +17,7 @@ import {
 import { useSnapshotStream } from "@/hooks/use-snapshot-stream"
 
 type RouterContext = {
-  readonly queryClient: QueryClient
+  readonly registry: AtomRegistry.AtomRegistry
 }
 
 function RootComponent() {

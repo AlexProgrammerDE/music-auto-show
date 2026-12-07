@@ -395,12 +395,6 @@
     "react-hooks-js/preserve-manual-memoization": "error",
     "react-hooks-js/config": "error",
     "react-hooks-js/gating": "error",
-    "tanstack-query/exhaustive-deps": "error",
-    "tanstack-query/stable-query-client": "error",
-    "tanstack-query/no-rest-destructuring": "error",
-    "tanstack-query/no-unstable-deps": "error",
-    "tanstack-query/infinite-query-property-order": "error",
-    "tanstack-query/mutation-property-order": "error",
     "better-tailwindcss/no-conflicting-classes": "error",
     "better-tailwindcss/no-duplicate-classes": "error",
     "better-tailwindcss/no-deprecated-classes": "error",
@@ -445,7 +439,6 @@
   "jsPlugins": [
     { "name": "tanstack-router", "specifier": "@tanstack/eslint-plugin-router" },
     { "name": "react-hooks-js", "specifier": "eslint-plugin-react-hooks" },
-    { "name": "tanstack-query", "specifier": "@tanstack/eslint-plugin-query" },
     "@shadcn/lint",
     "eslint-plugin-better-tailwindcss"
   ],
@@ -462,8 +455,18 @@
       }
     },
     {
-      // The snapshot stream runs on Effect Atom, which Effect marks as unstable.
-      "files": ["src/hooks/use-snapshot-stream.ts", "src/hooks/use-snapshot-stream.test.ts"],
+      // The data layer runs on Effect Atom, which Effect marks as unstable.
+      "files": [
+        "src/components/bluetooth-receiver-panel.tsx",
+        "src/hooks/use-show-atoms.ts",
+        "src/hooks/use-snapshot-stream.ts",
+        "src/hooks/use-snapshot-stream.test.ts",
+        "src/lib/show-atoms.ts",
+        "src/lib/show-atoms.test.ts",
+        "src/main.tsx",
+        "src/routes/__root.tsx",
+        "src/routes/settings.tsx"
+      ],
       "rules": {
         "effecttsgo/unstable-api-usage": "off"
       }

@@ -1,6 +1,6 @@
 import { createClient } from "@connectrpc/connect"
 import { createGrpcWebTransport } from "@connectrpc/connect-web"
-import { Context, Effect, Layer, ManagedRuntime, Schema } from "effect"
+import { Context, Effect, Layer, Schema } from "effect"
 
 import {
   MusicAutoShowService,
@@ -246,12 +246,3 @@ const liveApi: ShowApiShape = {
 }
 
 export const showApiLayer = Layer.succeed(ShowApi)(liveApi)
-
-const showApiRuntime = ManagedRuntime.make(showApiLayer)
-
-export function runShowApi<A, E>(
-  effect: Effect.Effect<A, E, ShowApi>,
-  options?: Effect.RunOptions,
-) {
-  return showApiRuntime.runPromise(effect, options)
-}

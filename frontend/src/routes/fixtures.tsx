@@ -8,10 +8,9 @@ import {
   UploadSimpleIcon,
   WarningIcon,
 } from "@phosphor-icons/react"
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { createColumnHelper, tableFeatures, useTable } from "@tanstack/react-table"
-import { Effect } from "effect"
+import { Exit } from "effect"
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
 
@@ -54,14 +53,16 @@ import {
   type FixtureState,
   type GrandMa2FixtureType,
 } from "@/gen/music_auto_show/v1/music_auto_show_pb"
-import {
-  configQueryOptions,
-  grandMa2FixtureTypesQueryOptions,
-  showQueryKeys,
-  snapshotQueryOptions,
-} from "@/lib/queries"
+import { useShowMutation, useShowQuery } from "@/hooks/use-show-atoms"
 import { deriveDmxPresentation } from "@/lib/runtime-status"
-import { ShowApi, runShowApi } from "@/lib/show-api"
+import {
+  configAtom,
+  grandMa2FixtureTypesAtom,
+  importGrandMa2FixtureAtom,
+  loadAtoms,
+  snapshotAtom,
+  updateConfigAtom,
+} from "@/lib/show-atoms"
 
 type FixtureRow = {
   readonly id: string
@@ -156,23 +157,17 @@ const columns = columnHelper.columns([
 ])
 
 export const Route = createFileRoute("/fixtures")({
-  loader: async ({ context }) => {
-    await Promise.all([
-      context.queryClient.ensureQueryData(configQueryOptions),
-      context.queryClient.ensureQueryData(snapshotQueryOptions),
-      context.queryClient.ensureQueryData(grandMa2FixtureTypesQueryOptions),
-    ])
-  },
+  loader: ({ context }) =>
+    loadAtoms(context.registry, [configAtom, snapshotAtom, grandMa2FixtureTypesAtom]),
   pendingComponent: PageSkeleton,
   component: FixturesPage,
 })
 
 function FixturesPage() {
-  const { data: config } = useSuspenseQuery(configQueryOptions)
-  const { data: snapshot } = useSuspenseQuery(snapshotQueryOptions)
-  const { data: fixtureTypes } = useSuspenseQuery(grandMa2FixtureTypesQueryOptions)
+  const config = useShowQuery(configAtom)
+  const snapshot = useShowQuery(snapshotAtom)
+  const fixtureTypes = useShowQuery(grandMa2FixtureTypesAtom)
   const dmx = deriveDmxPresentation(snapshot.dmxRuntime)
-  const queryClient = Route.useRouteContext({ select: (context) => context.queryClient })
   const [newFixture, setNewFixture] = useState<FixtureConfig>()
   const [editingFixtureId, setEditingFixtureId] = useState<string>()
   const [removingFixtureId, setRemovingFixtureId] = useState<string>()
@@ -184,39 +179,17 @@ function FixturesPage() {
     [fixtureTypes],
   )
 
-  const updateMutation = useMutation({
-    mutationFn: (nextConfig: typeof config) =>
-      ShowApi.pipe(
-        Effect.flatMap((api) => api.updateConfig(nextConfig)),
-        runShowApi,
-      ),
-    onSuccess: (saved) => {
-      queryClient.setQueryData(showQueryKeys.config, saved)
-      void queryClient.invalidateQueries({ queryKey: showQueryKeys.snapshot })
-      setNewFixture(undefined)
-      setRemovingFixtureId(undefined)
-      toast.success("Fixture patch saved")
-    },
-    onError: (error) => toast.error(error.message),
+  const updateMutation = useShowMutation(updateConfigAtom, () => {
+    setNewFixture(undefined)
+    setRemovingFixtureId(undefined)
+    toast.success("Fixture patch saved")
   })
 
-  const importMutation = useMutation({
-    mutationFn: async (file: File) => {
-      const xml = new Uint8Array(await file.arrayBuffer())
-      return ShowApi.pipe(
-        Effect.flatMap((api) => api.importGrandMa2Fixture(file.name, xml)),
-        runShowApi,
-      )
-    },
-    onSuccess: (result) => {
-      queryClient.setQueryData(showQueryKeys.config, result.config)
-      void queryClient.invalidateQueries({ queryKey: showQueryKeys.grandMa2FixtureTypes })
-      setImportOpen(false)
-      setImportFile(undefined)
-      const names = result.fixtureTypes.map((fixtureType) => fixtureType.name).join(", ")
-      toast.success(names ? `Imported ${names}` : "grandMA2 fixture imported")
-    },
-    onError: (error) => toast.error(error.message),
+  const importMutation = useShowMutation(importGrandMa2FixtureAtom, (result) => {
+    setImportOpen(false)
+    setImportFile(undefined)
+    const names = result.fixtureTypes.map((fixtureType) => fixtureType.name).join(", ")
+    toast.success(names ? `Imported ${names}` : "grandMA2 fixture imported")
   })
 
   const rows = useMemo<FixtureRow[]>(() => {
@@ -437,17 +410,17 @@ function FixturesPage() {
           <CredenzaFooter>
             <CredenzaClose type="button">Cancel</CredenzaClose>
             <Button
-              disabled={!importFile || importMutation.isPending}
+              disabled={!importFile || importMutation.pending}
               onClick={() => {
-                if (importFile) importMutation.mutate(importFile)
+                if (importFile) void importMutation.mutate(importFile)
               }}
             >
-              {importMutation.isPending ? (
+              {importMutation.pending ? (
                 <Spinner data-icon="inline-start" />
               ) : (
                 <UploadSimpleIcon data-icon="inline-start" aria-hidden="true" />
               )}
-              {importMutation.isPending ? "Importing…" : "Import fixture"}
+              {importMutation.pending ? "Importing…" : "Import fixture"}
             </Button>
           </CredenzaFooter>
         </CredenzaContent>
@@ -460,7 +433,7 @@ function FixturesPage() {
         confirmLabel="Remove fixture"
         icon={<TrashIcon aria-hidden="true" />}
         destructive
-        pending={updateMutation.isPending}
+        pending={updateMutation.pending}
         onOpenChange={(open) => {
           if (!open) setRemovingFixtureId(undefined)
         }}
@@ -468,7 +441,7 @@ function FixturesPage() {
           if (!removingFixture) return
           const next = clone(ShowConfigSchema, config)
           next.fixtures = next.fixtures.filter((candidate) => candidate.id !== removingFixture.id)
-          updateMutation.mutate(next)
+          void updateMutation.mutate(next)
         }}
       />
 
@@ -482,14 +455,14 @@ function FixturesPage() {
           description="Choose a parsed grandMA2 mode and patch it into the DMX universe."
           submitLabel="Add fixture"
           open
-          pending={updateMutation.isPending}
+          pending={updateMutation.pending}
           onOpenChange={(open) => {
             if (!open) setNewFixture(undefined)
           }}
           onSave={async (fixture) => {
             const next = clone(ShowConfigSchema, config)
             next.fixtures.push(fixture)
-            await updateMutation.mutateAsync(next)
+            await updateMutation.mutate(next)
           }}
         />
       ) : null}
@@ -506,7 +479,7 @@ function FixturesPage() {
           description="Change the fixture type, patch address, stage order, or output envelope."
           submitLabel="Save fixture"
           open
-          pending={updateMutation.isPending}
+          pending={updateMutation.pending}
           onOpenChange={(open) => {
             if (!open) setEditingFixtureId(undefined)
           }}
@@ -515,8 +488,7 @@ function FixturesPage() {
             next.fixtures = next.fixtures.map((candidate) =>
               candidate.id === fixture.id ? fixture : candidate,
             )
-            await updateMutation.mutateAsync(next)
-            setEditingFixtureId(undefined)
+            if (Exit.isSuccess(await updateMutation.mutate(next))) setEditingFixtureId(undefined)
           }}
         />
       ) : null}

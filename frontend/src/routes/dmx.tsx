@@ -1,24 +1,24 @@
-import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 
 import { PageSkeleton } from "@/components/page-skeleton"
 import { SectionPanel } from "@/components/section-panel"
 import { Badge } from "@/components/ui/badge"
+import { useShowQuery } from "@/hooks/use-show-atoms"
 import { generateN } from "@/lib/format"
-import { snapshotQueryOptions } from "@/lib/queries"
 import { deriveDmxPresentation } from "@/lib/runtime-status"
+import { loadAtoms, snapshotAtom } from "@/lib/show-atoms"
 import { cn } from "@/lib/utils"
 
 const dmxChannels = generateN(512)
 
 export const Route = createFileRoute("/dmx")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(snapshotQueryOptions),
+  loader: ({ context }) => loadAtoms(context.registry, [snapshotAtom]),
   pendingComponent: PageSkeleton,
   component: DmxUniversePage,
 })
 
 function DmxUniversePage() {
-  const { data: snapshot } = useSuspenseQuery(snapshotQueryOptions)
+  const snapshot = useShowQuery(snapshotAtom)
   const universe = snapshot.dmxUniverse
   const activeChannels = universe.reduce((count, value) => count + (value > 0 ? 1 : 0), 0)
   const dmx = deriveDmxPresentation(snapshot.dmxRuntime)

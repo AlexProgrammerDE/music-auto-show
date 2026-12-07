@@ -1,3 +1,4 @@
+import { useAtomValue } from "@effect/atom-react"
 import {
   BluetoothIcon,
   BroadcastIcon,
@@ -7,8 +8,8 @@ import {
   TrashSimpleIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Effect } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { useState } from "react"
 import { toast } from "sonner"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -17,60 +18,34 @@ import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Spinner } from "@/components/ui/spinner"
 import type { BluetoothReceiverStatus } from "@/gen/music_auto_show/v1/music_auto_show_pb"
-import { bluetoothReceiverQueryOptions, showQueryKeys } from "@/lib/queries"
-import { ShowApi, runShowApi } from "@/lib/show-api"
+import { causeMessage, useShowMutation } from "@/hooks/use-show-atoms"
+import {
+  bluetoothDeviceAtom,
+  bluetoothPairingAtom,
+  bluetoothReceiverAtom,
+  type BluetoothDeviceAction,
+} from "@/lib/show-atoms"
 
-type DeviceAction = "connect" | "disconnect" | "forget"
+function showStatus(status: BluetoothReceiverStatus) {
+  toast.success(status.statusMessage)
+}
+
+type DeviceRequest = {
+  readonly action: BluetoothDeviceAction
+  readonly deviceId: string
+}
 
 export function BluetoothReceiverPanel() {
-  const queryClient = useQueryClient()
-  const receiver = useQuery(bluetoothReceiverQueryOptions)
-
-  const publishStatus = (status: BluetoothReceiverStatus) => {
-    queryClient.setQueryData(showQueryKeys.bluetoothReceiver, status)
-    void queryClient.invalidateQueries({ queryKey: showQueryKeys.audioDevices })
+  const receiver = useAtomValue(bluetoothReceiverAtom)
+  const [deviceRequest, setDeviceRequest] = useState<DeviceRequest>()
+  const pairingMutation = useShowMutation(bluetoothPairingAtom, showStatus)
+  const deviceMutation = useShowMutation(bluetoothDeviceAtom, showStatus)
+  const requestDevice = (request: DeviceRequest) => {
+    setDeviceRequest(request)
+    void deviceMutation.mutate(request)
   }
 
-  const pairingMutation = useMutation({
-    mutationFn: (enabled: boolean) =>
-      ShowApi.pipe(
-        Effect.flatMap((api) => api.setBluetoothReceiverPairing(enabled)),
-        runShowApi,
-      ),
-    onSuccess: (status) => {
-      publishStatus(status)
-      toast.success(status.statusMessage)
-    },
-    onError: (error) => toast.error(error.message),
-  })
-
-  const deviceMutation = useMutation({
-    mutationFn: ({
-      action,
-      deviceId,
-    }: {
-      readonly action: DeviceAction
-      readonly deviceId: string
-    }) =>
-      ShowApi.pipe(
-        Effect.flatMap((api) => {
-          const actions = {
-            connect: () => api.connectBluetoothReceiverDevice(deviceId),
-            disconnect: () => api.disconnectBluetoothReceiverDevice(deviceId),
-            forget: () => api.forgetBluetoothReceiverDevice(deviceId),
-          }
-          return actions[action]()
-        }),
-        runShowApi,
-      ),
-    onSuccess: (status) => {
-      publishStatus(status)
-      toast.success(status.statusMessage)
-    },
-    onError: (error) => toast.error(error.message),
-  })
-
-  if (receiver.isPending) {
+  if (AsyncResult.isInitial(receiver)) {
     return (
       <div className="flex min-h-28 items-center justify-center rounded-md border sm:col-span-2">
         <Spinner className="size-5" />
@@ -79,17 +54,17 @@ export function BluetoothReceiverPanel() {
     )
   }
 
-  if (receiver.isError) {
+  if (AsyncResult.isFailure(receiver)) {
     return (
       <Alert variant="destructive" className="sm:col-span-2">
         <WarningCircleIcon aria-hidden="true" />
         <AlertTitle>Bluetooth status could not be loaded</AlertTitle>
-        <AlertDescription>{receiver.error.message}</AlertDescription>
+        <AlertDescription>{causeMessage(receiver.cause)}</AlertDescription>
       </Alert>
     )
   }
 
-  const status = receiver.data
+  const status = receiver.value
   const opensWindowsSettings = status.platform.startsWith("Windows")
   const pairingEnabled = status.discoverable && status.pairable
   const pairingLabel = opensWindowsSettings
@@ -121,12 +96,12 @@ export function BluetoothReceiverPanel() {
             type="button"
             size="sm"
             variant="outline"
-            disabled={pairingMutation.isPending}
+            disabled={pairingMutation.pending}
             onClick={() => {
-              pairingMutation.mutate(opensWindowsSettings || !pairingEnabled)
+              void pairingMutation.mutate(opensWindowsSettings || !pairingEnabled)
             }}
           >
-            {pairingMutation.isPending ? (
+            {pairingMutation.pending ? (
               <Spinner data-icon="inline-start" />
             ) : (
               <BroadcastIcon data-icon="inline-start" aria-hidden="true" />
@@ -168,8 +143,7 @@ export function BluetoothReceiverPanel() {
       ) : (
         <div className="grid gap-2">
           {status.devices.map((device) => {
-            const pendingDevice =
-              deviceMutation.isPending && deviceMutation.variables.deviceId === device.id
+            const pendingDevice = deviceMutation.pending && deviceRequest?.deviceId === device.id
             const deviceName = device.name || device.id
             return (
               <div
@@ -195,15 +169,15 @@ export function BluetoothReceiverPanel() {
                     type="button"
                     size="sm"
                     variant="outline"
-                    disabled={deviceMutation.isPending}
+                    disabled={deviceMutation.pending}
                     onClick={() => {
-                      deviceMutation.mutate({
+                      requestDevice({
                         action: device.connected ? "disconnect" : "connect",
                         deviceId: device.id,
                       })
                     }}
                   >
-                    {pendingDevice && deviceMutation.variables.action !== "forget" ? (
+                    {pendingDevice && deviceRequest.action !== "forget" ? (
                       <Spinner data-icon="inline-start" />
                     ) : device.connected ? (
                       <LinkBreakIcon data-icon="inline-start" aria-hidden="true" />
@@ -216,12 +190,12 @@ export function BluetoothReceiverPanel() {
                     type="button"
                     size="sm"
                     variant="ghost"
-                    disabled={deviceMutation.isPending}
+                    disabled={deviceMutation.pending}
                     onClick={() => {
-                      deviceMutation.mutate({ action: "forget", deviceId: device.id })
+                      requestDevice({ action: "forget", deviceId: device.id })
                     }}
                   >
-                    {pendingDevice && deviceMutation.variables.action === "forget" ? (
+                    {pendingDevice && deviceRequest.action === "forget" ? (
                       <Spinner data-icon="inline-start" />
                     ) : (
                       <TrashSimpleIcon data-icon="inline-start" aria-hidden="true" />

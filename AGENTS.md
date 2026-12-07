@@ -75,6 +75,7 @@ cargo deny --locked check # Requires cargo-deny 0.20.2
 - `src/app.rs` owns the runtime lifecycle and snapshot stream.
 - `src/api.rs` implements the tonic service.
 - `frontend/src/lib/show-api.ts` is the Effect service boundary around Connect.
+- `frontend/src/lib/show-atoms.ts` holds the Effect Atom queries, mutations, and route loader helper.
 - `frontend/src/routes` contains TanStack Router file routes.
 
 The Vite build is embedded with `rust-embed`. The SPA and gRPC-Web API must continue to work on one production port.
@@ -91,7 +92,8 @@ The Vite build is embedded with `rust-embed`. The SPA and gRPC-Web API must cont
 ## Frontend style
 
 - React components use `PascalCase`. Hooks and utilities use `kebab-case` filenames.
-- Use TanStack Router, Query, Form, and Table v9 through their current APIs.
+- Use TanStack Router, Form, and Table v9 through their current APIs.
+- Keep server state in Effect Atom.
 - Put asynchronous API behavior behind the Effect `ShowApi` service.
 - Use Credenza for every modal flow. Do not consume dialog primitives directly in feature code.
 - Style application code with Tailwind utilities and the preset's CSS variables. Do not use raw DOM `style` props for UI styling.

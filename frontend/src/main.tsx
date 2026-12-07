@@ -1,5 +1,6 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { RegistryContext, scheduleTask } from "@effect/atom-react"
 import { createRouter, RouterProvider } from "@tanstack/react-router"
+import { AtomRegistry } from "effect/reactivity"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 
@@ -14,17 +15,10 @@ globalThis.addEventListener("vite:preloadError", () => {
   globalThis.location.reload()
 })
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      refetchOnWindowFocus: false,
-      retry: 2,
-      staleTime: 15_000,
-    },
-  },
-})
+// Route loaders and components share this registry, so loaded atoms stay cached for rendering.
+const registry = AtomRegistry.make({ scheduleTask, defaultIdleTTL: 400 })
 
-const router = createRouter({ routeTree, context: { queryClient } })
+const router = createRouter({ routeTree, context: { registry } })
 
 declare module "@tanstack/react-router" {
   // oxlint-disable-next-line typescript/consistent-type-definitions -- module augmentation merges into the library's interface
@@ -41,12 +35,12 @@ if (rootElement === null) {
 createRoot(rootElement).render(
   <StrictMode>
     <ThemeProvider defaultTheme="dark" storageKey="music-auto-show-theme">
-      <QueryClientProvider client={queryClient}>
+      <RegistryContext.Provider value={registry}>
         <TooltipProvider>
           <RouterProvider router={router} />
           <Toaster richColors position="bottom-right" />
         </TooltipProvider>
-      </QueryClientProvider>
+      </RegistryContext.Provider>
     </ThemeProvider>
   </StrictMode>,
 )

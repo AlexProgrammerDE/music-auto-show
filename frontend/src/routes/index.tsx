@@ -7,9 +7,8 @@ import {
   TrashIcon,
   WarningOctagonIcon,
 } from "@phosphor-icons/react"
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { Effect } from "effect"
+import { Option } from "effect"
 import { createStandardSchemaV1, useQueryState } from "nuqs"
 import { lazy, Suspense, useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
@@ -41,16 +40,20 @@ import {
   ShowCommand,
   VisualizationMode,
 } from "@/gen/music_auto_show/v1/music_auto_show_pb"
+import { useShowMutation, useShowQuery } from "@/hooks/use-show-atoms"
 import { dashboardSearchParams, dashboardViewParser } from "@/lib/dashboard-search"
 import { formatDuration, formatEnumName, formatPercent } from "@/lib/format"
-import {
-  configQueryOptions,
-  grandMa2FixtureTypesQueryOptions,
-  showQueryKeys,
-  snapshotQueryOptions,
-} from "@/lib/queries"
 import { deriveRuntimePresentation, type RuntimePresentation } from "@/lib/runtime-status"
-import { ShowApi, runShowApi } from "@/lib/show-api"
+import {
+  configAtom,
+  controlShowAtom,
+  grandMa2FixtureTypesAtom,
+  loadAtoms,
+  recordingAtom,
+  type RecordingAction,
+  setBlackoutAtom,
+  snapshotAtom,
+} from "@/lib/show-atoms"
 import { cn } from "@/lib/utils"
 
 const StageView = lazy(async () => ({
@@ -60,13 +63,8 @@ const AmbientVisualizer = lazy(() => import("@/components/ambient-visualizer"))
 
 export const Route = createFileRoute("/")({
   validateSearch: createStandardSchemaV1(dashboardSearchParams, { partialOutput: true }),
-  loader: async ({ context }) => {
-    await Promise.all([
-      context.queryClient.ensureQueryData(snapshotQueryOptions),
-      context.queryClient.ensureQueryData(configQueryOptions),
-      context.queryClient.ensureQueryData(grandMa2FixtureTypesQueryOptions),
-    ])
-  },
+  loader: ({ context }) =>
+    loadAtoms(context.registry, [snapshotAtom, configAtom, grandMa2FixtureTypesAtom]),
   pendingComponent: PageSkeleton,
   component: LiveDashboard,
 })
@@ -270,7 +268,7 @@ function RecordingPanel({
 }: {
   readonly clearOpen: boolean
   readonly onClearOpenChange: (open: boolean) => void
-  readonly onRecord: (action: "start" | "stop" | "clear") => void
+  readonly onRecord: (action: RecordingAction) => void
   readonly pending: boolean
   readonly recording:
     | {
@@ -379,10 +377,9 @@ function RecordingPanel({
 }
 
 function LiveDashboard() {
-  const { data: snapshot } = useSuspenseQuery(snapshotQueryOptions)
-  const { data: config } = useSuspenseQuery(configQueryOptions)
-  const { data: fixtureTypes } = useSuspenseQuery(grandMa2FixtureTypesQueryOptions)
-  const queryClient = Route.useRouteContext({ select: (context) => context.queryClient })
+  const snapshot = useShowQuery(snapshotAtom)
+  const config = useShowQuery(configAtom)
+  const fixtureTypes = useShowQuery(grandMa2FixtureTypesAtom)
   const [view, setView] = useQueryState(
     "view",
     dashboardViewParser.withOptions({ history: "push" }),
@@ -404,74 +401,33 @@ function LiveDashboard() {
     [recordingUrl],
   )
 
-  const commandMutation = useMutation({
-    mutationFn: (command: ShowCommand) =>
-      ShowApi.pipe(
-        Effect.flatMap((api) => api.controlShow(command)),
-        runShowApi,
-      ),
-    onSuccess: (result) => {
-      toast[result.success ? "success" : "error"](result.message)
-      void queryClient.invalidateQueries({ queryKey: showQueryKeys.snapshot })
-    },
-    onError: (error) => toast.error(error.message),
+  const commandMutation = useShowMutation(controlShowAtom, (result) => {
+    toast[result.success ? "success" : "error"](result.message)
   })
 
-  const blackoutMutation = useMutation({
-    mutationFn: (enabled: boolean) =>
-      ShowApi.pipe(
-        Effect.flatMap((api) => api.setBlackout(enabled)),
-        runShowApi,
-      ),
-    onSuccess: (result) => {
-      toast[result.success ? "success" : "error"](result.message)
-      void queryClient.invalidateQueries({ queryKey: showQueryKeys.snapshot })
-    },
-    onError: (error) => toast.error(error.message),
+  const blackoutMutation = useShowMutation(setBlackoutAtom, (result) => {
+    toast[result.success ? "success" : "error"](result.message)
   })
 
-  const recordingMutation = useMutation({
-    mutationFn: async (action: "start" | "stop" | "clear") => {
-      if (action === "start") {
-        await ShowApi.pipe(
-          Effect.flatMap((api) => api.startRecording),
-          runShowApi,
-        )
-        return
-      }
-      if (action === "clear") {
-        await ShowApi.pipe(
-          Effect.flatMap((api) => api.clearRecording),
-          runShowApi,
-        )
-        return
-      }
-      const result = await ShowApi.pipe(
-        Effect.flatMap((api) => api.stopRecording),
-        runShowApi,
-      )
-      if (result.wav.length > 0) {
-        const bytes = Uint8Array.from(result.wav)
-        const blob = new Blob([bytes.buffer], { type: "audio/wav" })
-        const url = URL.createObjectURL(blob)
-        setRecordingUrl((previous) => {
-          if (previous) URL.revokeObjectURL(previous)
-          return url
-        })
-      }
-    },
-    onSuccess: (_, action) => {
-      if (action === "clear") {
-        setRecordingUrl((previous): string | undefined => {
-          if (previous) URL.revokeObjectURL(previous)
-          return undefined
-        })
-      }
-      setClearRecordingOpen(false)
-      toast.success(action === "stop" ? "Recording saved" : `Recording ${action}ed`)
-      void queryClient.invalidateQueries({ queryKey: showQueryKeys.snapshot })
-    },
-    onError: (error) => toast.error(error.message),
+  const recordingMutation = useShowMutation(recordingAtom, (stopped, action) => {
+    const wav = Option.getOrUndefined(stopped)?.wav
+    if (wav !== undefined && wav.length > 0) {
+      const bytes = Uint8Array.from(wav)
+      const blob = new Blob([bytes.buffer], { type: "audio/wav" })
+      const url = URL.createObjectURL(blob)
+      setRecordingUrl((previous) => {
+        if (previous) URL.revokeObjectURL(previous)
+        return url
+      })
+    }
+    if (action === "clear") {
+      setRecordingUrl((previous): string | undefined => {
+        if (previous) URL.revokeObjectURL(previous)
+        return undefined
+      })
+    }
+    setClearRecordingOpen(false)
+    toast.success(action === "stop" ? "Recording saved" : `Recording ${action}ed`)
   })
 
   const fixtures = useMemo(
@@ -556,13 +512,13 @@ function LiveDashboard() {
   return (
     <div className="grid gap-5">
       <ShowControls
-        blackoutPending={blackoutMutation.isPending}
-        commandPending={commandMutation.isPending}
+        blackoutPending={blackoutMutation.pending}
+        commandPending={commandMutation.pending}
         onBlackout={() => {
-          blackoutMutation.mutate(!snapshot.blackout)
+          void blackoutMutation.mutate(!snapshot.blackout)
         }}
         onCommand={() => {
-          commandMutation.mutate(running ? ShowCommand.STOP : ShowCommand.START)
+          void commandMutation.mutate(running ? ShowCommand.STOP : ShowCommand.START)
         }}
         running={running}
         snapshotState={snapshot.runState}
@@ -612,9 +568,9 @@ function LiveDashboard() {
                 clearOpen={clearRecordingOpen}
                 onClearOpenChange={setClearRecordingOpen}
                 onRecord={(action) => {
-                  recordingMutation.mutate(action)
+                  void recordingMutation.mutate(action)
                 }}
-                pending={recordingMutation.isPending}
+                pending={recordingMutation.pending}
                 recording={recording}
                 recordingUrl={recordingUrl}
               />

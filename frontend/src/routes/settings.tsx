@@ -1,4 +1,5 @@
 import { clone, create } from "@bufbuild/protobuf"
+import { useAtomRefresh } from "@effect/atom-react"
 import {
   ArrowClockwiseIcon,
   DownloadSimpleIcon,
@@ -7,9 +8,7 @@ import {
   UploadSimpleIcon,
 } from "@phosphor-icons/react"
 import { useForm } from "@tanstack/react-form"
-import { useMutation, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { Effect } from "effect"
 import { useState } from "react"
 import { toast } from "sonner"
 
@@ -63,9 +62,17 @@ import {
   VisualizationMode,
   type ShowConfig,
 } from "@/gen/music_auto_show/v1/music_auto_show_pb"
+import { useShowMutation, useShowQuery } from "@/hooks/use-show-atoms"
 import { enumEntries, formatEnumLabel, formatEnumValue } from "@/lib/format"
-import { audioDevicesQueryOptions, configQueryOptions, showQueryKeys } from "@/lib/queries"
-import { ShowApi, runShowApi } from "@/lib/show-api"
+import {
+  audioDevicesAtom,
+  configAtom,
+  exportConfigAtom,
+  importConfigAtom,
+  loadAtoms,
+  resetConfigAtom,
+  updateConfigAtom,
+} from "@/lib/show-atoms"
 
 const audioModes = enumEntries(AudioInputMode)
 const visualizationModes = enumEntries(VisualizationMode)
@@ -205,20 +212,15 @@ export const Route = createFileRoute("/settings")({
   validateSearch: (search: Record<string, unknown>) => ({
     section: parseSettingsSection(search["section"]),
   }),
-  loader: async ({ context }) => {
-    await Promise.all([
-      context.queryClient.ensureQueryData(configQueryOptions),
-      context.queryClient.ensureQueryData(audioDevicesQueryOptions),
-    ])
-  },
+  loader: ({ context }) => loadAtoms(context.registry, [configAtom, audioDevicesAtom]),
   pendingComponent: PageSkeleton,
   component: SettingsPage,
 })
 
 function SettingsPage() {
-  const { data: config } = useSuspenseQuery(configQueryOptions)
-  const { data: audioDevices } = useSuspenseQuery(audioDevicesQueryOptions)
-  const queryClient = Route.useRouteContext({ select: (context) => context.queryClient })
+  const config = useShowQuery(configAtom)
+  const audioDevices = useShowQuery(audioDevicesAtom)
+  const refreshAudioDevices = useAtomRefresh(audioDevicesAtom)
   const { section } = Route.useSearch()
   const navigate = Route.useNavigate()
   const [resetOpen, setResetOpen] = useState(false)
@@ -234,18 +236,8 @@ function SettingsPage() {
       toast.error(error instanceof Error ? error.message : String(error))
     }
   }
-  const saveMutation = useMutation({
-    mutationFn: (nextConfig: typeof config) =>
-      ShowApi.pipe(
-        Effect.flatMap((api) => api.updateConfig(nextConfig)),
-        runShowApi,
-      ),
-    onSuccess: (saved) => {
-      queryClient.setQueryData(showQueryKeys.config, saved)
-      void queryClient.invalidateQueries({ queryKey: showQueryKeys.snapshot })
-      toast.success("Show configuration saved")
-    },
-    onError: (error) => toast.error(error.message),
+  const saveMutation = useShowMutation(updateConfigAtom, () => {
+    toast.success("Show configuration saved")
   })
 
   const form = useForm({
@@ -284,54 +276,28 @@ function SettingsPage() {
         strobeEffectSpeed: value.strobeEffectSpeed,
         harmonyPaletteEnabled: value.harmonyPaletteEnabled,
       })
-      await saveMutation.mutateAsync(next)
+      await saveMutation.mutate(next)
     },
   })
 
   const applyLoadedConfig = (saved: ShowConfig, message: string) => {
-    queryClient.setQueryData(showQueryKeys.config, saved)
     form.reset(configFormValues(saved))
-    void queryClient.invalidateQueries({ queryKey: showQueryKeys.snapshot })
     setResetOpen(false)
     setPendingImport(undefined)
     toast.success(message)
   }
 
-  const importMutation = useMutation({
-    mutationFn: (json: string) =>
-      ShowApi.pipe(
-        Effect.flatMap((api) => api.importConfig(json)),
-        runShowApi,
-      ),
-    onSuccess: (saved) => {
-      applyLoadedConfig(saved, `Loaded ${saved.name}`)
-    },
-    onError: (error) => toast.error(error.message),
+  const importMutation = useShowMutation(importConfigAtom, (saved) => {
+    applyLoadedConfig(saved, `Loaded ${saved.name}`)
   })
 
-  const resetMutation = useMutation({
-    mutationFn: () =>
-      ShowApi.pipe(
-        Effect.flatMap((api) => api.resetConfig),
-        runShowApi,
-      ),
-    onSuccess: (saved) => {
-      applyLoadedConfig(saved, "New show configuration created")
-    },
-    onError: (error) => toast.error(error.message),
+  const resetMutation = useShowMutation(resetConfigAtom, (saved) => {
+    applyLoadedConfig(saved, "New show configuration created")
   })
 
-  const exportMutation = useMutation({
-    mutationFn: () =>
-      ShowApi.pipe(
-        Effect.flatMap((api) => api.exportConfig),
-        runShowApi,
-      ),
-    onSuccess: ({ json, filename }) => {
-      downloadConfig(json, filename)
-      toast.success(`Saved ${filename}`)
-    },
-    onError: (error) => toast.error(error.message),
+  const exportMutation = useShowMutation(exportConfigAtom, ({ json, filename }) => {
+    downloadConfig(json, filename)
+    toast.success(`Saved ${filename}`)
   })
 
   return (
@@ -356,32 +322,32 @@ function SettingsPage() {
           <Button
             type="button"
             variant="outline"
-            disabled={importMutation.isPending}
+            disabled={importMutation.pending}
             onClick={() => {
               void importConfigFile()
             }}
           >
-            {importMutation.isPending ? (
+            {importMutation.pending ? (
               <Spinner data-icon="inline-start" />
             ) : (
               <UploadSimpleIcon data-icon="inline-start" aria-hidden="true" />
             )}
-            {importMutation.isPending ? "Loading…" : "Load"}
+            {importMutation.pending ? "Loading…" : "Load"}
           </Button>
           <Button
             type="button"
             variant="outline"
-            disabled={exportMutation.isPending}
+            disabled={exportMutation.pending}
             onClick={() => {
-              exportMutation.mutate()
+              void exportMutation.mutate()
             }}
           >
-            {exportMutation.isPending ? (
+            {exportMutation.pending ? (
               <Spinner data-icon="inline-start" />
             ) : (
               <DownloadSimpleIcon data-icon="inline-start" aria-hidden="true" />
             )}
-            {exportMutation.isPending ? "Exporting…" : "Export"}
+            {exportMutation.pending ? "Exporting…" : "Export"}
           </Button>
           <Button
             type="button"
@@ -396,7 +362,7 @@ function SettingsPage() {
             selector={(state) => [state.canSubmit, state.isSubmitting, state.isDirty] as const}
           >
             {([canSubmit, isSubmitting, isDirty]) => {
-              const saving = isSubmitting || saveMutation.isPending
+              const saving = isSubmitting || saveMutation.pending
               return (
                 <Button type="submit" disabled={!canSubmit || saving}>
                   {saving ? (
@@ -474,14 +440,7 @@ function SettingsPage() {
             title="Audio Input"
             description="System audio, Bluetooth receiver, microphone, or simulation"
             action={
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() =>
-                  void queryClient.invalidateQueries({ queryKey: showQueryKeys.audioDevices })
-                }
-              >
+              <Button type="button" size="sm" variant="ghost" onClick={refreshAudioDevices}>
                 <ArrowClockwiseIcon data-icon="inline-start" aria-hidden="true" /> Refresh Devices
               </Button>
             }
@@ -977,12 +936,12 @@ function SettingsPage() {
         description="This replaces the active show configuration and discards unsaved form changes."
         confirmLabel="Load Configuration"
         icon={<UploadSimpleIcon aria-hidden="true" />}
-        pending={importMutation.isPending}
+        pending={importMutation.pending}
         onOpenChange={(open) => {
           if (!open) setPendingImport(undefined)
         }}
         onConfirm={() => {
-          if (pendingImport) importMutation.mutate(pendingImport.json)
+          if (pendingImport) void importMutation.mutate(pendingImport.json)
         }}
       />
       <ConfirmCredenza
@@ -991,10 +950,10 @@ function SettingsPage() {
         description="This replaces the active configuration on disk with the Rust defaults."
         confirmLabel="Create New Show"
         icon={<FilePlusIcon aria-hidden="true" />}
-        pending={resetMutation.isPending}
+        pending={resetMutation.pending}
         onOpenChange={setResetOpen}
         onConfirm={() => {
-          resetMutation.mutate()
+          void resetMutation.mutate()
         }}
       />
     </form>
