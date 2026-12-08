@@ -8,7 +8,7 @@ import {
   SunIcon,
 } from "@phosphor-icons/react"
 import { Link, useRouterState } from "@tanstack/react-router"
-import type { ReactNode } from "react"
+import type { ComponentProps, ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
@@ -61,16 +61,7 @@ export function AppShell({ children }: { readonly children: ReactNode }) {
               return (
                 <Tooltip key={item.to}>
                   <TooltipTrigger
-                    render={
-                      <Link
-                        to={item.to}
-                        aria-label={item.label}
-                        className={cn(
-                          "flex h-8 items-center gap-2 border border-transparent px-2.5 font-heading text-xs font-medium text-muted-foreground transition-colors hover:text-foreground",
-                          active && "border-border bg-muted text-foreground",
-                        )}
-                      />
-                    }
+                    render={<ShellNavLink to={item.to} aria-label={item.label} active={active} />}
                   >
                     <Icon
                       className="size-4"
@@ -111,5 +102,22 @@ export function AppShell({ children }: { readonly children: ReactNode }) {
         {children}
       </main>
     </div>
+  )
+}
+
+function ShellNavLink({
+  active,
+  className,
+  ...props
+}: ComponentProps<typeof Link> & { readonly active: boolean }) {
+  return (
+    <Link
+      {...props}
+      className={cn(
+        "flex h-8 items-center gap-2 border border-transparent px-2.5 font-heading text-xs font-medium text-muted-foreground transition-colors hover:text-foreground",
+        active && "border-border bg-muted text-foreground",
+        className,
+      )}
+    />
   )
 }

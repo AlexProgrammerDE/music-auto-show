@@ -194,25 +194,6 @@
           {
             "pattern": "^TabsList$",
             "allow": ["layout", "border-b", "pb-2", "px-1", "px-3", "py-2"]
-          },
-          {
-            "pattern": "^TooltipTrigger$",
-            "allow": [
-              "layout",
-              "bg-muted",
-              "border",
-              "border-border",
-              "border-transparent",
-              "font-heading",
-              "font-medium",
-              "gap-2",
-              "hover:text-foreground",
-              "px-2.5",
-              "text-foreground",
-              "text-muted-foreground",
-              "text-xs",
-              "transition-colors"
-            ]
           }
         ]
       }

@@ -5,7 +5,7 @@ import oxlintConfigSource from "../.oxlintrc.json?raw"
 
 // Lower these numbers when you remove an exception. They may never go up.
 const BASELINE = {
-  contractAllowances: 65,
+  contractAllowances: 52,
   arbitraryValueAllowances: 0,
   shadcnOverrideFiles: 0,
 } as const
