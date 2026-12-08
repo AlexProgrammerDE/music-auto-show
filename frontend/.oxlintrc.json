@@ -99,74 +99,92 @@
         "allow": ["layout"],
         "deny": ["[*:*", "*-[*:*", "*:[*]:*", "*:*!"],
         "contracts": [
+          // The diagnostics accordion lines up with the analyzer panel padding.
           {
             "pattern": "^AccordionItem$",
             "allow": ["layout", "px-4"]
           },
+          // The root error alert uses roomier padding than inline alerts.
           {
             "pattern": "^Alert$",
             "allow": ["layout", "p-4"]
           },
+          // Keeps the root error text clear of the retry action.
           {
             "pattern": "^AlertDescription$",
             "allow": ["layout", "pr-24"]
           },
+          // Signal-to-show driver chips use the compact tiny type size.
           {
             "pattern": "^Badge$",
             "allow": ["layout", "text-tiny"]
           },
+          // SectionPanel renders square, flush panels. Its body sets its own padding.
           {
             "pattern": "^Card$",
             "allow": ["layout", "gap-0", "py-0", "rounded-none"]
           },
+          // SectionPanel lets each panel body set its own padding.
           {
             "pattern": "^CardContent$",
             "allow": ["layout", "p-0"]
           },
+          // SectionPanel keeps one-line, compact descriptions.
           {
             "pattern": "^CardDescription$",
             "allow": ["layout", "text-xs", "truncate"]
           },
+          // SectionPanel uses a compact header with a divider.
           {
             "pattern": "^CardHeader$",
             "allow": ["layout", "gap-0", "border-b", "py-2.5"]
           },
+          // The mobile Credenza footer separates actions from the scrolling body.
           {
             "pattern": "^DrawerFooter$",
             "allow": ["layout", "border-t", "pt-4"]
           },
+          // Inline empty states sit inside square panels.
           {
             "pattern": "^Empty$",
             "allow": ["layout", "border", "py-5", "rounded-none"]
           },
+          // Lighting switches form a bordered cell grid.
           {
             "pattern": "^Field$",
             "allow": ["layout", "border-r", "p-4"]
           },
+          // The fixture type description shows a channel badge beside the text.
           {
             "pattern": "^FieldDescription$",
             "allow": ["layout", "gap-2"]
           },
+          // Panel bodies set their padding and divider. The fixture editor uses a denser grid.
           {
             "pattern": "^FieldGroup$",
             "allow": ["layout", "border-t", "gap-4", "p-4"]
           },
+          // Fixture editor and lighting sub-sections are bordered or divided boxes.
           {
             "pattern": "^FieldSet$",
             "allow": ["layout", "border", "border-t", "p-4"]
           },
+          // Panel placeholders match the square panels.
           {
             "pattern": "^Skeleton$",
             "allow": ["layout", "rounded-none"]
           },
+          // The empty fixtures row lets the Empty state fill the cell.
           {
             "pattern": "^TableCell$",
             "allow": ["layout", "p-0"]
           },
+          // Workspace and analyzer tabs set their own distance to the panel.
           {
             "pattern": "^Tabs$",
             "allow": ["layout", "gap-0", "gap-4"]
           },
+          // Line tab bars span the panel with a divider.
           {
             "pattern": "^TabsList$",
             "allow": ["layout", "border-b", "pb-2", "px-1", "px-3", "py-2"]
