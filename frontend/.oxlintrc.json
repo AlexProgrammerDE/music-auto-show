@@ -89,10 +89,15 @@
         "allow": ["layout"]
       }
     ],
+    // Every contract inherits this deny list unless it sets its own. It blocks arbitrary
+    // variants such as `[&>li]:border-b`, arbitrary properties, and `!` after a variant.
+    // `*!` alone would also match plain classes in @shadcn/lint 0.2.5, so plain `gap-0!`
+    // is caught by `better-tailwindcss/no-restricted-classes` instead.
     "shadcn/no-restyle": [
       "error",
       {
         "allow": ["layout"],
+        "deny": ["[*", "[*:*", "*:[*:*", "*:*!"],
         "contracts": [
           {
             "pattern": "^AccordionItem$",
@@ -394,6 +399,21 @@
     "better-tailwindcss/no-conflicting-classes": "error",
     "better-tailwindcss/no-duplicate-classes": "error",
     "better-tailwindcss/no-deprecated-classes": "error",
+    "better-tailwindcss/no-restricted-classes": [
+      "error",
+      {
+        "restrict": [
+          {
+            "pattern": "^!|!$",
+            "message": "Do not use the important modifier. Use a component variant or a plain wrapper element. See AGENTS.md, UI lint policy."
+          },
+          {
+            "pattern": "(^|:)\\[[^\\]]+\\]:",
+            "message": "Do not use arbitrary variants. Use a component variant, a data or aria variant, or a plain wrapper element. See AGENTS.md, UI lint policy."
+          }
+        ]
+      }
+    ],
     "better-tailwindcss/enforce-canonical-classes": "error",
     "effecttsgo/catch-unfailable-effect": "error",
     "effecttsgo/effect-fn-iife": "error",
@@ -489,6 +509,9 @@
   "settings": {
     "better-tailwindcss": {
       "entryPoint": "src/index.css"
+    },
+    "shadcn": {
+      "note": "See AGENTS.md, UI lint policy."
     }
   },
   "overrides": [

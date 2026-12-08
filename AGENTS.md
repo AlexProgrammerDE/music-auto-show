@@ -132,6 +132,17 @@ Run `bun run prepare` when local Effect source is needed. It clones the referenc
 - For shadcn/ui work, use the `shadcn` skill and component documentation.
 - Compose existing shadcn/ui components before writing custom primitives. Use `Field`, `InputGroup`, and `Item` where appropriate.
 
+## UI lint policy
+
+`@shadcn/lint` and `better-tailwindcss` in `frontend/.oxlintrc.json` enforce these rules.
+
+- Use component props and variants instead of restyling shadcn/ui components with `className`. Layout classes are allowed.
+- When the element passed to `render` needs its own styling, make it an app component instead of styling it inline on the trigger.
+- Do not use arbitrary variants such as `[&>li]:border-b` or the important modifier `!`. They usually fight a primitive default.
+- Use theme tokens from `frontend/src/index.css` instead of raw or arbitrary values.
+- Every lint exception, contract allowance, or per-file override needs a comment that gives the reason.
+- `frontend/src/ui-lint-policy.test.ts` fails when the exception lists grow. Lower its baseline when you remove an exception.
+
 ## Design skills
 
 - For visual design work, use `frontend-design`.
