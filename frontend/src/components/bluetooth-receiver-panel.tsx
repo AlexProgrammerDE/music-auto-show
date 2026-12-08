@@ -128,7 +128,7 @@ export function BluetoothReceiverPanel() {
       )}
 
       {status.devices.length === 0 ? (
-        <Empty className="min-h-32 border py-5">
+        <Empty variant="outline" size="sm" className="min-h-32">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <DeviceMobileIcon aria-hidden="true" />

@@ -401,7 +401,7 @@ function SettingsPage() {
 
         <TabsContent value="show">
           <SectionPanel title="Show" description="The configuration file identity">
-            <FieldGroup className="max-w-xl p-4">
+            <FieldGroup inset className="max-w-xl">
               <form.Field
                 name="name"
                 validators={{
@@ -445,7 +445,7 @@ function SettingsPage() {
               </Button>
             }
           >
-            <FieldGroup className="grid p-4 sm:grid-cols-2">
+            <FieldGroup inset className="grid sm:grid-cols-2">
               <form.Field name="audioMode">
                 {(field) => (
                   <EnumSelectField
@@ -614,7 +614,7 @@ function SettingsPage() {
 
         <TabsContent value="dmx">
           <SectionPanel title="DMX Output" description="Open DMX USB or simulation mode">
-            <FieldGroup className="grid p-4 sm:grid-cols-2">
+            <FieldGroup inset className="grid sm:grid-cols-2">
               <form.Field name="dmxPort">
                 {(field) => (
                   <Field className="sm:col-span-2">
@@ -710,7 +710,7 @@ function SettingsPage() {
             title="Lighting Effects"
             description="Faithful controls for visualization and movement algorithms"
           >
-            <FieldSet className="p-4">
+            <FieldSet inset>
               <FieldLegend variant="label">Programs</FieldLegend>
               <FieldGroup className="grid md:grid-cols-2 xl:grid-cols-4">
                 <form.Field name="visualizationMode">
@@ -776,7 +776,7 @@ function SettingsPage() {
               </FieldGroup>
             </FieldSet>
 
-            <FieldSet className="border-t p-4">
+            <FieldSet variant="divided" inset>
               <FieldLegend variant="label">Response</FieldLegend>
               <FieldGroup className="grid md:grid-cols-2 xl:grid-cols-3">
                 <form.Field name="intensity">
@@ -883,7 +883,7 @@ function SettingsPage() {
               </FieldGroup>
             </FieldSet>
 
-            <FieldGroup className="grid border-t md:grid-cols-2 xl:grid-cols-4">
+            <FieldGroup variant="divided" className="grid md:grid-cols-2 xl:grid-cols-4">
               {(
                 [
                   [

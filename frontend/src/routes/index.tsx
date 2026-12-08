@@ -480,7 +480,7 @@ function LiveDashboard() {
           title="Fixture reaction matrix"
           description="Patch fixtures to see assignments"
         >
-          <Empty className="min-h-48 rounded-none">
+          <Empty variant="panel" className="min-h-48">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <WarningOctagonIcon aria-hidden="true" />
@@ -540,13 +540,9 @@ function LiveDashboard() {
             void setView(value, { history: "push" })
           }
         }}
-        className="min-w-0 gap-4"
+        className="min-w-0"
       >
-        <TabsList
-          variant="line"
-          className="h-auto w-full justify-start overflow-x-auto border-b px-1 pb-2"
-          aria-label="Live show workspace"
-        >
+        <TabsList variant="line" bar="page" aria-label="Live show workspace">
           <TabsTrigger value="performance">Performance</TabsTrigger>
           <TabsTrigger value="analyzer">Analyzer</TabsTrigger>
           <TabsTrigger value="ambient">Ambient</TabsTrigger>

@@ -333,7 +333,7 @@ function FixturesPage() {
             {table.getRowModel().rows.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={columns.length} className="p-0">
-                  <Empty className="min-h-40 rounded-none">
+                  <Empty variant="panel" className="min-h-40">
                     <EmptyHeader>
                       <EmptyMedia variant="icon">
                         <LightbulbFilamentIcon aria-hidden="true" />

@@ -120,7 +120,7 @@ export function CredenzaBody({ className, ...props }: ComponentProps<"div">) {
 export function CredenzaFooter({ className, ...props }: ComponentProps<"div">) {
   const { mobile } = useCredenza()
   return mobile ? (
-    <DrawerFooter className={cn("mt-4 border-t pt-4", className)} {...props} />
+    <DrawerFooter bordered className={cn("mt-4", className)} {...props} />
   ) : (
     <DialogFooter className={className} {...props} />
   )

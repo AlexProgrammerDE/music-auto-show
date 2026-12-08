@@ -15,7 +15,7 @@ function Tabs({
       data-slot="tabs"
       data-orientation={orientation}
       className={cn(
-        "group/tabs flex gap-2 data-horizontal:flex-col",
+        "group/tabs flex gap-2 data-horizontal:flex-col has-[>[data-bar=page]]:gap-4 has-[>[data-bar=panel]]:gap-0",
         className
       )}
       {...props}
@@ -31,9 +31,17 @@ const tabsListVariants = cva(
         default: "bg-muted",
         line: "gap-1 bg-transparent",
       },
+      // A full-width, scrollable tab bar with a divider. A page bar sits above its content with
+      // a gap. A panel bar lines up with the panel padding and sits flush on its content.
+      bar: {
+        none: "",
+        page: "h-auto w-full justify-start overflow-x-auto border-b px-1 pb-2",
+        panel: "h-auto w-full justify-start overflow-x-auto border-b px-3 py-2",
+      },
     },
     defaultVariants: {
       variant: "default",
+      bar: "none",
     },
   }
 )
@@ -41,13 +49,15 @@ const tabsListVariants = cva(
 function TabsList({
   className,
   variant = "default",
+  bar = "none",
   ...props
 }: TabsPrimitive.List.Props & VariantProps<typeof tabsListVariants>) {
   return (
     <TabsPrimitive.List
       data-slot="tabs-list"
       data-variant={variant}
-      className={cn(tabsListVariants({ variant }), className)}
+      data-bar={bar}
+      className={cn(tabsListVariants({ variant, bar }), className)}
       {...props}
     />
   )

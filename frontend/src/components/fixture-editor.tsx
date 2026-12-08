@@ -146,7 +146,7 @@ export function FixtureEditor({
           }}
         >
           <CredenzaBody className="grid min-h-0 flex-1 gap-5 overflow-y-auto overscroll-contain">
-            <FieldGroup className="grid gap-4 md:grid-cols-2">
+            <FieldGroup size="sm" className="grid md:grid-cols-2">
               <form.Field
                 name="name"
                 validators={{
@@ -319,13 +319,13 @@ export function FixtureEditor({
               </form.Field>
             </FieldGroup>
 
-            <FieldSet className="border p-4">
+            <FieldSet variant="outline" inset>
               <FieldLegend>Stage placement</FieldLegend>
               <FieldDescription>
                 Set the fixture origin in meters, then rotate its mount. X runs left to right, Y is
                 height, and Z runs from the truss toward the audience.
               </FieldDescription>
-              <FieldGroup className="grid gap-4 sm:grid-cols-3">
+              <FieldGroup size="sm" className="grid sm:grid-cols-3">
                 {(
                   [
                     ["placementX", "Position X", -100, 100],
@@ -376,7 +376,7 @@ export function FixtureEditor({
               <form.Subscribe selector={(state) => state.values.focusTargetEnabled}>
                 {(focusTargetEnabled) =>
                   focusTargetEnabled ? (
-                    <FieldGroup className="grid gap-4 sm:grid-cols-3">
+                    <FieldGroup size="sm" className="grid sm:grid-cols-3">
                       {(
                         [
                           ["focusTargetX", "Focus X", -100, 100],
@@ -418,7 +418,7 @@ export function FixtureEditor({
                 const fixtureType = fixtureTypes.find((candidate) => candidate.id === fixtureTypeId)
                 if (fixtureType?.visual?.kind !== FixtureVisualKind.MOVING_HEAD) return null
                 return (
-                  <FieldSet className="border p-4">
+                  <FieldSet variant="outline" inset>
                     <FieldLegend>Movement envelope</FieldLegend>
                     <FieldDescription>
                       Limit the portion of the file’s {fixtureType.visual.panMinDegrees}° to{" "}
@@ -426,7 +426,7 @@ export function FixtureEditor({
                       {fixtureType.visual.tiltMinDegrees}° to {fixtureType.visual.tiltMaxDegrees}°
                       tilt ranges used by the show.
                     </FieldDescription>
-                    <FieldGroup className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <FieldGroup size="sm" className="grid sm:grid-cols-2 lg:grid-cols-4">
                       {(
                         [
                           ["movementPanMin", "Pan minimum"],

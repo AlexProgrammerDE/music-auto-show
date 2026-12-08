@@ -202,12 +202,8 @@ export function AnalyzerView({
               void setScope(value, { history: "push" })
             }
           }}
-          className="gap-0"
         >
-          <TabsList
-            variant="line"
-            className="h-auto w-full justify-start overflow-x-auto border-b px-3 py-2"
-          >
+          <TabsList variant="line" bar="panel">
             <TabsTrigger value="waveform">Waveform</TabsTrigger>
             <TabsTrigger value="spectrum">Spectrum</TabsTrigger>
             <TabsTrigger value="spectrogram">Spectrogram</TabsTrigger>

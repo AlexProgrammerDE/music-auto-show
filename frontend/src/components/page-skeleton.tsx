@@ -13,7 +13,7 @@ export function PageSkeleton() {
       </div>
       <div className="grid gap-5 lg:grid-cols-3">
         {placeholderPanels.map((panel) => (
-          <Skeleton key={panel} className="h-24 rounded-none" />
+          <Skeleton key={panel} shape="square" className="h-24" />
         ))}
       </div>
       <div className="border bg-card p-4">

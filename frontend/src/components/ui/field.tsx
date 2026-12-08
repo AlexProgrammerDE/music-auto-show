@@ -5,12 +5,39 @@ import { cn } from "@/lib/utils"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 
-function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
+// Panel sections: a rule above (divided) or around (outline), and panel padding (inset).
+const fieldSectionVariants = cva("", {
+  variants: {
+    variant: {
+      default: "",
+      divided: "border-t",
+      outline: "border",
+    },
+    inset: {
+      true: "p-4",
+      false: "",
+    },
+  },
+  defaultVariants: {
+    variant: "default",
+    inset: false,
+  },
+})
+
+type FieldSectionProps = VariantProps<typeof fieldSectionVariants>
+
+function FieldSet({
+  className,
+  variant = "default",
+  inset = false,
+  ...props
+}: React.ComponentProps<"fieldset"> & FieldSectionProps) {
   return (
     <fieldset
       data-slot="field-set"
       className={cn(
         "flex flex-col gap-4 has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3",
+        fieldSectionVariants({ variant, inset }),
         className
       )}
       {...props}
@@ -36,12 +63,25 @@ function FieldLegend({
   )
 }
 
-function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
+function FieldGroup({
+  className,
+  variant = "default",
+  inset = false,
+  size = "default",
+  ...props
+}: React.ComponentProps<"div"> &
+  FieldSectionProps & {
+    // sm suits dense editors such as the fixture editor.
+    size?: "default" | "sm"
+  }) {
   return (
     <div
       data-slot="field-group"
+      data-size={size}
       className={cn(
         "group/field-group @container/field-group flex w-full flex-col gap-5 data-[slot=checkbox-group]:gap-3 *:data-[slot=field-group]:gap-4",
+        size === "sm" && "gap-4",
+        fieldSectionVariants({ variant, inset }),
         className
       )}
       {...props}

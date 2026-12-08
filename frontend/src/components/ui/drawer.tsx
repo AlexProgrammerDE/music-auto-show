@@ -175,11 +175,22 @@ function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {
+function DrawerFooter({
+  className,
+  bordered = false,
+  ...props
+}: React.ComponentProps<"div"> & {
+  // Separates the actions from a scrolling body.
+  bordered?: boolean
+}) {
   return (
     <div
       data-slot="drawer-footer"
-      className={cn("mt-auto flex shrink-0 flex-col gap-2 p-4 pt-0", className)}
+      className={cn(
+        "mt-auto flex shrink-0 flex-col gap-2 p-4 pt-0",
+        bordered && "border-t pt-4",
+        className
+      )}
       {...props}
     />
   )
