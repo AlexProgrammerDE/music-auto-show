@@ -911,7 +911,10 @@ function SettingsPage() {
               ).map(([name, label, description]) => (
                 <form.Field key={name} name={name}>
                   {(field) => (
-                    <Field orientation="horizontal" className="border-r p-4">
+                    <Field
+                      orientation="horizontal"
+                      className="p-4 md:max-xl:odd:border-r xl:not-nth-4:not-last:border-r"
+                    >
                       <FieldContent>
                         <FieldLabel htmlFor={field.name}>{label}</FieldLabel>
                         <FieldDescription>{description}</FieldDescription>

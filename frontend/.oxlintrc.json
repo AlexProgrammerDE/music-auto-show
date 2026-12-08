@@ -149,7 +149,8 @@
             "pattern": "^Empty$",
             "allow": ["layout", "border", "py-5", "rounded-none"]
           },
-          // Lighting switches form a bordered cell grid.
+          // Lighting switches form a cell grid. Only inner columns draw a border, so the last
+          // column does not double the panel border.
           {
             "pattern": "^Field$",
             "allow": ["layout", "border-r", "p-4"]
