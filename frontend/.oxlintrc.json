@@ -422,7 +422,9 @@
       }
     ],
     "import/first": "error",
-    "eslint/arrow-body-style": "error"
+    "eslint/arrow-body-style": "error",
+    "typescript/prefer-regexp-exec": "error",
+    "typescript/dot-notation": ["error", { "allowIndexSignaturePropertyAccess": true }]
   },
   "extends": [
     "./node_modules/@effect/tsgo/oxlint-presets/strict.json",
