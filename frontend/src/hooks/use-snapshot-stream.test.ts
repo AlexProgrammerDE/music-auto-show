@@ -16,7 +16,7 @@ vi.mock("@/lib/show-api", async () => {
   class ShowApi extends Context.Service<ShowApi, typeof streams>()(
     "frontend/hooks/use-snapshot-stream.test/ShowApi",
   ) {}
-  return { ShowApi, showApiLayer: Layer.succeed(ShowApi)(streams) }
+  return { ShowApi, liveApi: streams, showApiLayer: Layer.succeed(ShowApi)(streams) }
 })
 
 afterEach(resetLiveFrameStore)

@@ -95,7 +95,7 @@ function requireMessage<T>(operation: string, value: T | undefined): T {
   return value
 }
 
-const liveApi: ShowApiShape = {
+export const liveApi: ShowApiShape = {
   getSnapshot: Effect.tryPromise({
     try: async (signal) =>
       requireMessage("GetSnapshot", (await client.getSnapshot({}, { signal })).snapshot),

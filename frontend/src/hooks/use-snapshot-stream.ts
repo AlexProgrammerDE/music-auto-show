@@ -3,7 +3,7 @@ import { Effect } from "effect"
 import { Atom } from "effect/reactivity"
 
 import { publishLiveFrame, resetLiveFrameStore } from "@/lib/live-frame-store"
-import { ShowApi, showApiLayer } from "@/lib/show-api"
+import { liveApi, ShowApi } from "@/lib/show-api"
 import { snapshotAtom } from "@/lib/show-atoms"
 import { reconnectSnapshotStream } from "@/lib/snapshot-stream"
 
@@ -13,7 +13,7 @@ export const liveFrameStreamAtom = Atom.make(
     Effect.andThen(ShowApi),
     Effect.flatMap((api) => reconnectSnapshotStream(api.watchLiveFrames(publishLiveFrame))),
     Effect.ignoreCause,
-    Effect.provide(showApiLayer),
+    Effect.provideService(ShowApi, liveApi),
   ),
 ).pipe(Atom.withLabel("live-frame-stream"))
 
