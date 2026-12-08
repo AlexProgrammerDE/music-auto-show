@@ -1,3 +1,4 @@
+import { Number as EffectNumber } from "effect"
 import { useEffect, useEffectEvent, useRef, useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
@@ -98,7 +99,7 @@ function drawRunway(surface: CanvasSurface, frame: BeatRunwayFrame, palette: Run
     onset.forEach((sample, index) => {
       const value = Math.max(sample.beatActivation, sample.downbeatActivation)
       const x = (index / (onset.length - 1)) * centerX
-      const y = baselineY - Math.max(0, Math.min(1, value)) * height * 0.25
+      const y = baselineY - EffectNumber.clamp(value, { minimum: 0, maximum: 1 }) * height * 0.25
       if (index === 0) context.moveTo(x, y)
       else context.lineTo(x, y)
     })
@@ -110,7 +111,7 @@ function drawRunway(surface: CanvasSurface, frame: BeatRunwayFrame, palette: Run
   context.textBaseline = "middle"
   for (let offset = -frame.meter - 1; offset <= frame.meter + 1; offset += 1) {
     const x = centerX + (offset - frame.beatPosition) * spacing
-    if (x < -8 || x > width + 8) continue
+    if (!EffectNumber.between(x, { minimum: -8, maximum: width + 8 })) continue
     const beatNumber =
       ((((frame.beatIndex - 1 + offset) % frame.meter) + frame.meter) % frame.meter) + 1
     const downbeat = beatNumber === 1

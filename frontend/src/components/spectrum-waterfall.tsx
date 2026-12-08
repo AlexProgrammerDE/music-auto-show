@@ -1,3 +1,4 @@
+import { Number as EffectNumber } from "effect"
 import { useEffect, useEffectEvent, useRef } from "react"
 
 import { Badge } from "@/components/ui/badge"
@@ -42,7 +43,7 @@ function drawFrequencyLabels(
     [4000, "4k"],
     [16_000, "16k"],
   ] as const) {
-    if (frequency < minimum || frequency > maximum) continue
+    if (!EffectNumber.between(frequency, { minimum, maximum })) continue
     const x = frequencyPosition(frequency, minimum, maximum, width)
     context.globalAlpha = 0.45
     context.strokeStyle = color

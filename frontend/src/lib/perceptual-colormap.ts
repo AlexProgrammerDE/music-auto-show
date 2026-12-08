@@ -1,3 +1,5 @@
+import { Number as EffectNumber } from "effect"
+
 const MAGMA_STOPS = [
   [0, 0, 4],
   [28, 16, 68],
@@ -11,7 +13,7 @@ const MAGMA_STOPS = [
 ] as const
 
 export function magmaColor(value: number) {
-  const normalized = Math.max(0, Math.min(1, value))
+  const normalized = EffectNumber.clamp(value, { minimum: 0, maximum: 1 })
   const position = normalized * (MAGMA_STOPS.length - 1)
   const start = Math.min(MAGMA_STOPS.length - 2, Math.floor(position))
   const fraction = position - start

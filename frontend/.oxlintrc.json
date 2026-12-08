@@ -238,16 +238,21 @@
     "effecttsgo/deterministic-keys": "error",
     "effecttsgo/effect-do-notation": "error",
     "effecttsgo/for-loop-push-to-for-each": "error",
+    "effecttsgo/instance-of-schema": "error",
     "effecttsgo/map-map-error-to-map-both": "error",
     "effecttsgo/missed-pipeable-opportunity": "error",
     "effecttsgo/missing-concurrency-option": "error",
     "effecttsgo/missing-effect-service-dependency": "error",
     "effecttsgo/nested-effect-gen-yield": "error",
+    "effecttsgo/new-promise": "error",
     "effecttsgo/new-schema-class": "error",
     "effecttsgo/prefer-barrel-import": "error",
+    "effecttsgo/prefer-effect-number": "error",
+    "effecttsgo/prefer-effect-record": "error",
     "effecttsgo/prefer-namespace-import": "error",
     "effecttsgo/prefer-schema-type-property": "error",
     "effecttsgo/provide-merge-all-to-array": "error",
+    "effecttsgo/schema-sync": "error",
     "effecttsgo/schema-union-of-literals": "error",
     "effecttsgo/service-not-as-class": "error",
     "effecttsgo/type-union-to-schema-union": "error",
@@ -506,7 +511,16 @@
       "files": ["**/*.test.ts", "**/*.test.tsx"],
       "rules": {
         // Each test runs its own Effect program, so providing layers there is an entry point.
-        "effecttsgo/strict-effect-provide": "off"
+        "effecttsgo/strict-effect-provide": "off",
+        // Test doubles build plain Promises to mirror Promise-based APIs.
+        "effecttsgo/new-promise": "off"
+      }
+    },
+    {
+      // Tests and config files run outside Effect, so sync Schema calls are fine there.
+      "files": ["**/*.test.ts", "**/*.test.tsx", "*.config.ts"],
+      "rules": {
+        "effecttsgo/schema-sync": "off"
       }
     }
   ]

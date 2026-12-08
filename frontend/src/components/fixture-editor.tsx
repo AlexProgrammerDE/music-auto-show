@@ -1,5 +1,6 @@
 import { clone, create } from "@bufbuild/protobuf"
 import { useForm } from "@tanstack/react-form"
+import { Number as EffectNumber } from "effect"
 
 import {
   Credenza,
@@ -60,7 +61,7 @@ function fixtureTypeLabel(fixtureType: GrandMa2FixtureType) {
 }
 
 function stageInputValue(value: number | undefined, fallback: number) {
-  return Math.round((value ?? fallback) * 100) / 100
+  return EffectNumber.round(value ?? fallback, 2)
 }
 
 export function FixtureEditor({

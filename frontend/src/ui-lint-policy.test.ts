@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { readdirSync, readFileSync } from "node:fs"
 
-import { Schema } from "effect"
+import { Record, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 
 import oxlintConfigSource from "../.oxlintrc.json?raw"
@@ -106,7 +106,7 @@ describe("UI lint policy", () => {
 
   it("does not add per-file shadcn overrides", () => {
     const files = config.overrides
-      .filter((override) => Object.keys(override.rules).some((rule) => rule.startsWith("shadcn/")))
+      .filter((override) => Record.keys(override.rules).some((rule) => rule.startsWith("shadcn/")))
       .flatMap((override) => override.files)
     expect(files.length).toBeLessThanOrEqual(BASELINE.shadcnOverrideFiles)
   })

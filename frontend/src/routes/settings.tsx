@@ -9,6 +9,7 @@ import {
 } from "@phosphor-icons/react"
 import { useForm } from "@tanstack/react-form"
 import { createFileRoute } from "@tanstack/react-router"
+import { Number as EffectNumber } from "effect"
 import { useState } from "react"
 import { toast } from "sonner"
 
@@ -98,7 +99,7 @@ function parseSettingsSection(value: unknown): SettingsSection {
 }
 
 function cleanFloat(value: number) {
-  return Math.round(value * 1000) / 1000
+  return EffectNumber.round(value, 3)
 }
 
 function configFormValues(config: ShowConfig) {
@@ -133,6 +134,7 @@ function configFormValues(config: ShowConfig) {
 }
 
 function chooseConfigFile() {
+  // oxlint-disable-next-line effecttsgo/new-promise -- bridges the DOM file picker callback for an async React click handler.
   return new Promise<{ readonly json: string; readonly name: string } | undefined>((resolve) => {
     const input = document.createElement("input")
     input.type = "file"

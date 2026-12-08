@@ -1,5 +1,5 @@
 import { create } from "@bufbuild/protobuf"
-import { Effect, Option } from "effect"
+import { Effect, Option, Record as EffectRecord } from "effect"
 import { AsyncResult, AtomRegistry } from "effect/reactivity"
 import { afterEach, describe, expect, test, vi } from "vitest"
 
@@ -38,7 +38,7 @@ function makeRegistry() {
 
 afterEach(() => {
   for (const registry of registries.splice(0)) registry.dispose()
-  for (const key of Object.keys(api)) Reflect.deleteProperty(api, key)
+  for (const key of EffectRecord.keys(api)) Reflect.deleteProperty(api, key)
   vi.useRealTimers()
 })
 

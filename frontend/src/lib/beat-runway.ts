@@ -1,3 +1,5 @@
+import { Number as EffectNumber } from "effect"
+
 export type BeatRunwaySample = {
   readonly active: boolean
   readonly beatIndex: number
@@ -108,10 +110,10 @@ export function reconcileBeatRunwaySample(
     ? 0
     : shortestPhaseDelta(projected.beatPosition, normalizedIncoming.beatPosition)
   const maximumCorrection = reconciledTarget.tempo * MAX_PHASE_CORRECTION_RATIO
-  const phaseCorrection = Math.max(
-    -maximumCorrection,
-    Math.min(maximumCorrection, (phaseDelta * 60_000) / PHASE_CORRECTION_WINDOW_MS),
-  )
+  const phaseCorrection = EffectNumber.clamp((phaseDelta * 60_000) / PHASE_CORRECTION_WINDOW_MS, {
+    minimum: -maximumCorrection,
+    maximum: maximumCorrection,
+  })
   const elapsed = normalizedIncoming.sampledAt - previous.sampledAt
   const blend = 1 - Math.exp(-elapsed / TEMPO_SMOOTHING_MS)
   const steeredTempo = reconciledTarget.tempo + phaseCorrection

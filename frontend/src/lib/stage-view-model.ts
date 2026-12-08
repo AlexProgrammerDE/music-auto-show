@@ -1,3 +1,5 @@
+import { Number as EffectNumber } from "effect"
+
 import type { FixtureState } from "@/gen/music_auto_show/v1/music_auto_show_pb"
 
 export type StageColor = {
@@ -21,7 +23,7 @@ export type StageLightProjection = {
 }
 
 function clampChannel(value: number) {
-  return Math.max(0, Math.min(255, value))
+  return EffectNumber.clamp(value, { minimum: 0, maximum: 255 })
 }
 
 export function fixtureColor(state: FixtureState): StageColor {
@@ -41,8 +43,8 @@ export function fixtureBrightness(state: FixtureState) {
 }
 
 export function physicalAxisValue(coarse: number, fine: number, minimum: number, maximum: number) {
-  const coarseValue = Math.max(0, Math.min(255, Math.round(coarse)))
-  const fineValue = Math.max(0, Math.min(255, Math.round(fine)))
+  const coarseValue = EffectNumber.clamp(Math.round(coarse), { minimum: 0, maximum: 255 })
+  const fineValue = EffectNumber.clamp(Math.round(fine), { minimum: 0, maximum: 255 })
   const normalized = (coarseValue * 256 + fineValue) / 65_535
   return minimum + (maximum - minimum) * normalized
 }
@@ -54,19 +56,22 @@ export function stageLightProjection(
   brightness: number,
   reachMeters: number,
 ): StageLightProjection {
-  const angleDegrees = Math.max(1, Math.min(178, beamAngleDegrees > 0 ? beamAngleDegrees : 25))
-  const normalizedBrightness = Math.max(0, Math.min(1, brightness))
-  const normalizedAperture = Math.max(0, Math.min(0.5, apertureMeters))
+  const angleDegrees = EffectNumber.clamp(beamAngleDegrees > 0 ? beamAngleDegrees : 25, {
+    minimum: 1,
+    maximum: 178,
+  })
+  const normalizedBrightness = EffectNumber.clamp(brightness, { minimum: 0, maximum: 1 })
+  const normalizedAperture = EffectNumber.clamp(apertureMeters, { minimum: 0, maximum: 0.5 })
   const candela =
     beamIntensity > 0
-      ? Math.max(40, Math.min(4000, beamIntensity))
+      ? EffectNumber.clamp(beamIntensity, { minimum: 40, maximum: 4000 })
       : 200 + normalizedAperture * 1000
 
   return {
     angleRadians: (angleDegrees * Math.PI) / 360,
-    distance: Math.max(0.5, Math.min(12, reachMeters * 1.15)),
+    distance: EffectNumber.clamp(reachMeters * 1.15, { minimum: 0.5, maximum: 12 }),
     intensity: candela * normalizedBrightness,
-    penumbra: Math.max(0.18, Math.min(0.72, 0.18 + angleDegrees / 120)),
+    penumbra: EffectNumber.clamp(0.18 + angleDegrees / 120, { minimum: 0.18, maximum: 0.72 }),
     priority: normalizedBrightness * candela,
   }
 }
@@ -86,10 +91,10 @@ export function beamAngleFromZoom(
   ) {
     return fallbackAngleDegrees
   }
-  const normalizedZoom = Math.max(0, Math.min(255, zoom)) / 255
-  return Math.max(
-    1,
-    Math.min(170, physicalFromDegrees + (physicalToDegrees - physicalFromDegrees) * normalizedZoom),
+  const normalizedZoom = EffectNumber.clamp(zoom, { minimum: 0, maximum: 255 }) / 255
+  return EffectNumber.clamp(
+    physicalFromDegrees + (physicalToDegrees - physicalFromDegrees) * normalizedZoom,
+    { minimum: 1, maximum: 170 },
   )
 }
 
@@ -118,15 +123,15 @@ export function strobePatternLevel(
 ) {
   const count = Math.max(0, Math.floor(emitterCount))
   if (count === 0 || pattern <= 0 || emitterIndex < 0 || emitterIndex >= count) return 0
-  const selectedPattern = Math.max(1, Math.min(18, Math.round(pattern)))
+  const selectedPattern = EffectNumber.clamp(Math.round(pattern), { minimum: 1, maximum: 18 })
   if (selectedPattern === 18) {
     if (reducedMotion) return 0.6
-    const rate = 1 + Math.max(0, Math.min(1, speed)) * 15
+    const rate = 1 + EffectNumber.clamp(speed, { minimum: 0, maximum: 1 }) * 15
     return (Math.max(0, elapsedSeconds) * rate) % 1 < 0.48 ? 1 : 0
   }
 
   const normalizedIndex = Math.floor(emitterIndex)
-  const rate = 1 + Math.max(0, Math.min(1, speed)) * 15
+  const rate = 1 + EffectNumber.clamp(speed, { minimum: 0, maximum: 1 }) * 15
   const step = reducedMotion ? 0 : Math.floor(Math.max(0, elapsedSeconds) * rate)
   if (selectedPattern <= 8) {
     const width = 1 + ((selectedPattern - 1) % 4)
@@ -162,7 +167,7 @@ export function beamTargetFromDirection(
     z: direction.z / magnitude,
   }
   const floorDistance = unit.y < -0.001 ? Math.max(0, origin.y - floorY) / -unit.y : maxLength
-  const length = Math.min(maxLength, Math.max(0.05, floorDistance))
+  const length = EffectNumber.clamp(floorDistance, { minimum: 0.05, maximum: maxLength })
   return {
     x: origin.x + unit.x * length,
     y: origin.y + unit.y * length,

@@ -37,9 +37,7 @@ const modeDrivers: Record<VisualizationMode, readonly EffectDriver[]> = {
 
 /** Protobuf enums are open, so a newer backend can send a mode this build does not know. */
 function driversFor(mode: VisualizationMode): readonly EffectDriver[] {
-  return Object.hasOwn(modeDrivers, mode)
-    ? modeDrivers[mode]
-    : modeDrivers[VisualizationMode.ENERGY]
+  return mode in modeDrivers ? modeDrivers[mode] : modeDrivers[VisualizationMode.ENERGY]
 }
 
 export function signalPath(mode: VisualizationMode): readonly SignalStage[] {

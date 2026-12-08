@@ -1,4 +1,5 @@
 import { ArrowsInIcon, ArrowsOutIcon } from "@phosphor-icons/react"
+import { Number as EffectNumber } from "effect"
 import { useQueryState } from "nuqs"
 import { useEffect, useEffectEvent, useRef, useState } from "react"
 
@@ -76,7 +77,7 @@ function drawLedGrid(
   height: number,
   values: readonly number[],
 ) {
-  const columns = Math.max(12, Math.min(32, values.length))
+  const columns = EffectNumber.clamp(values.length, { minimum: 12, maximum: 32 })
   const rows = 12
   const gap = 3
   const cellWidth = (width - gap * (columns + 1)) / columns

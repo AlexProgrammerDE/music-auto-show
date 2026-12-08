@@ -1,3 +1,5 @@
+import { Number as EffectNumber, Record as EffectRecord } from "effect"
+
 export function formatEnumLabel(value: string) {
   return value
     .toLowerCase()
@@ -26,11 +28,11 @@ export function formatDuration(seconds: number) {
 }
 
 export function formatPercent(value: number) {
-  return `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%`
+  return `${Math.round(EffectNumber.clamp(value, { minimum: 0, maximum: 1 }) * 100)}%`
 }
 
 export function enumEntries(values: Record<string, string | number>) {
-  return Object.entries(values).filter(
+  return EffectRecord.toEntries(values).filter(
     (entry): entry is [string, number] =>
       typeof entry[1] === "number" && entry[0] !== "UNSPECIFIED",
   )

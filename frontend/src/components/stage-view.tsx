@@ -1,3 +1,4 @@
+import { Number as EffectNumber } from "effect"
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import {
   ACESFilmicToneMapping,
@@ -370,7 +371,8 @@ function setBeamTransform(
   const targetVector = new Vector3(target.x, target.y, target.z)
   const length = Math.max(0.05, origin.distanceTo(targetVector))
   const towardSource = origin.clone().sub(targetVector).normalize()
-  const halfAngle = (Math.max(1, Math.min(170, previewBeamAngleDegrees)) * Math.PI) / 360
+  const halfAngle =
+    (EffectNumber.clamp(previewBeamAngleDegrees, { minimum: 1, maximum: 170 }) * Math.PI) / 360
   const sourceRadius = Math.max(0.003, aperture / 2)
   const targetRadius = sourceRadius + Math.tan(halfAngle) * length
   updateBeamGeometry(beam.geometry, length, sourceRadius, targetRadius)
@@ -550,7 +552,8 @@ function createEmitterVisual(
     roughness: 0.18,
   })
   const lensRadius =
-    lensRadiusOverride ?? Math.max(0.018, Math.min(0.075, apertureMeters * FIXTURE_SCALE * 0.5))
+    lensRadiusOverride ??
+    EffectNumber.clamp(apertureMeters * FIXTURE_SCALE * 0.5, { minimum: 0.018, maximum: 0.075 })
   const lens = new Mesh(new SphereGeometry(lensRadius, 18, 12), lensMaterial)
   if (!opticalMarker && !modelParent) {
     lens.position.set(
@@ -1034,7 +1037,10 @@ function updateFixtureVisuals(
           : 0
       const photometricGain =
         emitter.metadata.beamIntensity > 0
-          ? Math.max(0.35, Math.min(1.5, Math.sqrt(emitter.metadata.beamIntensity / 1000)))
+          ? EffectNumber.clamp(Math.sqrt(emitter.metadata.beamIntensity / 1000), {
+              minimum: 0.35,
+              maximum: 1.5,
+            })
           : 1
       emitter.lenses.forEach((lens) => {
         lens.material.color.copy(emitterBrightness > 0 ? emitterColor : OFF_COLOR)
@@ -1160,7 +1166,9 @@ export function StageView({
         if (!entry) return
         const width = Math.max(1, Math.round(entry.contentRect.width))
         const height = Math.max(1, Math.round(entry.contentRect.height))
-        runtime.renderer.setPixelRatio(Math.min(2, Math.max(1, window.devicePixelRatio || 1)))
+        runtime.renderer.setPixelRatio(
+          EffectNumber.clamp(window.devicePixelRatio || 1, { minimum: 1, maximum: 2 }),
+        )
         runtime.renderer.setSize(width, height, false)
         runtime.camera.aspect = width / height
         runtime.camera.updateProjectionMatrix()

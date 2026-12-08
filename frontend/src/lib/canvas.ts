@@ -1,3 +1,5 @@
+import { Number as EffectNumber } from "effect"
+
 export type CanvasSurface = {
   readonly context: CanvasRenderingContext2D
   readonly width: number
@@ -8,10 +10,10 @@ export type CanvasSurface = {
 const MAX_CANVAS_PIXEL_RATIO = 2
 
 export function canvasBitmapSize(width: number, height: number, devicePixelRatio: number) {
-  const pixelRatio = Math.min(
-    MAX_CANVAS_PIXEL_RATIO,
-    Math.max(1, Number.isFinite(devicePixelRatio) ? devicePixelRatio : 1),
-  )
+  const pixelRatio = EffectNumber.clamp(Number.isFinite(devicePixelRatio) ? devicePixelRatio : 1, {
+    minimum: 1,
+    maximum: MAX_CANVAS_PIXEL_RATIO,
+  })
   return {
     width: Math.max(1, Math.round(width * pixelRatio)),
     height: Math.max(1, Math.round(height * pixelRatio)),

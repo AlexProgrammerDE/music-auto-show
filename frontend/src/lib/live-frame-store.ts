@@ -1,3 +1,5 @@
+import { Number as EffectNumber } from "effect"
+
 import type {
   FixtureState,
   LiveAudioFrame,
@@ -54,7 +56,7 @@ const listeners = new Set<Listener>()
 const storeListeners = new Set<StoreListener>()
 
 function clamp01(value: number) {
-  return Math.max(0, Math.min(1, value))
+  return EffectNumber.clamp(value, { minimum: 0, maximum: 1 })
 }
 
 export function publishLiveFrame(

@@ -1,4 +1,5 @@
 import { WarningOctagonIcon } from "@phosphor-icons/react"
+import { Number as EffectNumber } from "effect"
 import { useQueryState } from "nuqs"
 
 import {
@@ -30,7 +31,7 @@ import { formatPercent } from "@/lib/format"
 import { liveAnalysisHistory, type LiveAnalysisSample } from "@/lib/live-frame-store"
 
 function normalizedDb(value: number) {
-  return Math.max(0, Math.min(1, (value + 60) / 60))
+  return EffectNumber.clamp((value + 60) / 60, { minimum: 0, maximum: 1 })
 }
 
 function peakOf(select: (frame: LiveAnalysisSample) => number) {
