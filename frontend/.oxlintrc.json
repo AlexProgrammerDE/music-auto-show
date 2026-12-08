@@ -89,15 +89,15 @@
         "allow": ["layout"]
       }
     ],
-    // Every contract inherits this deny list unless it sets its own. It blocks arbitrary
-    // variants such as `[&>li]:border-b`, arbitrary properties, and `!` after a variant.
-    // `*!` alone would also match plain classes in @shadcn/lint 0.2.5, so plain `gap-0!`
-    // is caught by `better-tailwindcss/no-restricted-classes` instead.
+    // Every contract inherits this deny list. It blocks arbitrary variants such as
+    // `[&>li]:border-b`, `has-[>svg]:p-2`, and `**:data-[slot=x]:bg-primary`, and `!` after a
+    // variant. The rule strips `!` before matching, so `*!` alone would deny every class.
+    // `better-tailwindcss/no-restricted-classes` catches a plain `gap-0!` instead.
     "shadcn/no-restyle": [
       "error",
       {
         "allow": ["layout"],
-        "deny": ["[*", "[*:*", "*:[*:*", "*:*!"],
+        "deny": ["[*:*", "*-[*:*", "*:[*]:*", "*:*!"],
         "contracts": [
           {
             "pattern": "^AccordionItem$",

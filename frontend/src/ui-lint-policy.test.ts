@@ -10,7 +10,7 @@ const BASELINE = {
   shadcnOverrideFiles: 0,
 } as const
 
-const REQUIRED_DENY = ["[*", "[*:*", "*:[*:*", "*:*!"]
+const REQUIRED_DENY = ["[*:*", "*-[*:*", "*:[*]:*", "*:*!"]
 
 const Classes = Schema.String.pipe(Schema.Array, Schema.optional)
 
