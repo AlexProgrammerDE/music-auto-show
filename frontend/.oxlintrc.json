@@ -57,7 +57,7 @@
         }
       }
     ],
-    "effecttsgo/any-unknown-in-error-context": "off",
+    "effecttsgo/any-unknown-in-error-context": "error",
     "effecttsgo/unsafe-effect-type-assertion": "error",
     "eslint/eqeqeq": [
       "error",
@@ -464,7 +464,15 @@
     "vitest/prefer-mock-promise-shorthand": "error",
     "vitest/prefer-spy-on": "error",
     "vitest/prefer-to-have-length": "error",
-    "effecttsgo/strict-effect-provide": "error"
+    "effecttsgo/strict-effect-provide": "error",
+    "unicorn/catch-error-name": [
+      "error",
+      {
+        "ignore": ["^cause$"]
+      }
+    ],
+    "import/first": "error",
+    "eslint/arrow-body-style": "error"
   },
   "extends": [
     "./node_modules/@effect/tsgo/oxlint-presets/strict.json",

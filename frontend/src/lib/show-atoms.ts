@@ -235,9 +235,9 @@ export const bluetoothDeviceAtom = bluetoothMutation(
  * Loads query atoms before a route renders. A failed atom loads again. A stale
  * atom shows its cached value and refreshes in the background.
  */
-export async function loadAtoms(
+export async function loadAtoms<E>(
   registry: AtomRegistry.AtomRegistry,
-  atoms: readonly ResultAtom<unknown, unknown>[],
+  atoms: readonly ResultAtom<unknown, E>[],
 ) {
   const now = Date.now()
   await Promise.all(
