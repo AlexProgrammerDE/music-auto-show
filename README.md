@@ -122,7 +122,7 @@ bun run check
 bun run build
 ```
 
-Frontend formatting and linting use Oxfmt and Oxlint. `frontend/src/components/ui/**` is excluded because those files are owned by the shadcn preset and remain upstream-compatible.
+Frontend formatting and linting use Oxfmt and Oxlint. `frontend/src/components/ui/**` is excluded because those files keep the shadcn source style. Edit them freely, and add variants there instead of restyling components at call sites.
 
 ## Runtime options
 

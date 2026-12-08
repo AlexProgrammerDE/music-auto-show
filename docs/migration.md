@@ -57,7 +57,7 @@ The relevant upstream references are:
 
 ## Frontend ownership rules
 
-The SPA was initialized from shadcn preset `b2fms620zo`. Files in `frontend/src/components/ui/**` are upstream-owned and must not be edited. Application composition, Credenza integration, visualizations, and feature-specific controls live outside that directory.
+The SPA was initialized from shadcn preset `b2fms620zo`. Files in `frontend/src/components/ui/**` started from that preset and may be customized with variants and props. Application composition, Credenza integration, visualizations, and feature-specific controls live outside that directory.
 
 Tailwind utilities and the preset's CSS variables own application styling. Canvas drawing code may calculate colors and geometry because those values represent live visualization data, not page styling.
 
