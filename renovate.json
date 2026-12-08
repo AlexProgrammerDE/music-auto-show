@@ -7,9 +7,24 @@
   ],
   "packageRules": [
     {
-      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "digest"
+      ],
       "automerge": true,
       "automergeType": "branch"
+    },
+    {
+      "description": "@effect/tsgo only accepts the exact oxlint and tsrs versions it was built for, so all three update together in their own PR. Branch automerge would merge them unchecked because Build does not run on Renovate branches.",
+      "matchPackageNames": [
+        "@effect/tsgo",
+        "oxlint",
+        "tsrs"
+      ],
+      "groupName": "oxlint monorepo",
+      "automerge": false
     }
   ]
 }
