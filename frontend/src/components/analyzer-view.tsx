@@ -7,6 +7,7 @@ import {
   SectionTimeline,
   WaveformScope,
 } from "@/components/analysis-scopes"
+import { LevelMeter, LevelMeterLabel, LevelMeterValue } from "@/components/level-meter"
 import { SectionPanel } from "@/components/section-panel"
 import { SpectrumWaterfall } from "@/components/spectrum-waterfall"
 import {
@@ -17,7 +18,6 @@ import {
 } from "@/components/ui/accordion"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
-import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type {
   AudioAnalysis,
@@ -28,7 +28,6 @@ import { useLiveAudio } from "@/hooks/use-live-audio"
 import { analyzerScopeParser } from "@/lib/dashboard-search"
 import { formatPercent } from "@/lib/format"
 import { liveAnalysisHistory, type LiveAnalysisSample } from "@/lib/live-frame-store"
-import { cn } from "@/lib/utils"
 
 function normalizedDb(value: number) {
   return Math.max(0, Math.min(1, (value + 60) / 60))
@@ -37,6 +36,16 @@ function normalizedDb(value: number) {
 function peakOf(select: (frame: LiveAnalysisSample) => number) {
   return Math.max(0, ...liveAnalysisHistory().map((frame) => select(frame)))
 }
+
+const levelTones = {
+  bass: "chart-2",
+  mid: "chart-3",
+  high: "chart-4",
+  energy: "chart-1",
+  rms: "primary",
+  peak: "chart-5",
+  clipping: "destructive",
+} as const
 
 function AnalysisLevel({
   label,
@@ -54,28 +63,20 @@ function AnalysisLevel({
   readonly display?: string
 }) {
   return (
-    <Progress
+    <LevelMeter
       value={value * 100}
       aria-label={`${label}: ${display ?? formatPercent(value)}, recent peak ${formatPercent(peak)}, trigger guide ${formatPercent(threshold)}`}
-      className={cn(
-        "gap-x-3 gap-y-1",
-        tone === "bass" && "**:data-[slot=progress-indicator]:bg-chart-2",
-        tone === "mid" && "**:data-[slot=progress-indicator]:bg-chart-3",
-        tone === "high" && "**:data-[slot=progress-indicator]:bg-chart-4",
-        tone === "energy" && "**:data-[slot=progress-indicator]:bg-chart-1",
-        tone === "rms" && "**:data-[slot=progress-indicator]:bg-primary",
-        tone === "peak" && "**:data-[slot=progress-indicator]:bg-chart-5",
-        tone === "clipping" && "**:data-[slot=progress-indicator]:bg-destructive",
-      )}
+      tone={levelTones[tone]}
+      className="gap-y-1"
     >
-      <ProgressLabel className="font-heading text-caption">{label}</ProgressLabel>
-      <ProgressValue className="text-caption">
+      <LevelMeterLabel className="font-heading text-caption">{label}</LevelMeterLabel>
+      <LevelMeterValue className="text-caption">
         {() => display ?? formatPercent(value)}
-      </ProgressValue>
+      </LevelMeterValue>
       <span className="order-3 w-full text-tiny text-muted-foreground">
         peak {formatPercent(peak)} · guide {formatPercent(threshold)}
       </span>
-    </Progress>
+    </LevelMeter>
   )
 }
 

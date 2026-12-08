@@ -26,6 +26,7 @@ import {
   CredenzaTitle,
 } from "@/components/credenza"
 import { FixtureEditor } from "@/components/fixture-editor"
+import { LevelMeter } from "@/components/level-meter"
 import { PageSkeleton } from "@/components/page-skeleton"
 import { SectionPanel } from "@/components/section-panel"
 import { Badge } from "@/components/ui/badge"
@@ -108,9 +109,10 @@ const columns = columnHelper.columns([
     header: "Live output",
     cell: (context) => (
       <div className="flex min-w-28 items-center gap-2">
-        <Progress
+        <LevelMeter
           value={(context.getValue() / 255) * 100}
-          className="**:data-[slot=progress-indicator]:bg-chart-2"
+          aria-label="Live output"
+          tone="chart-2"
         />
         <span className="w-7 text-right text-xs tabular-nums">{context.getValue()}</span>
       </div>

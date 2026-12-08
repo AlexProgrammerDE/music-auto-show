@@ -445,7 +445,7 @@ function SettingsPage() {
               </Button>
             }
           >
-            <FieldGroup className="grid gap-5 p-4 sm:grid-cols-2">
+            <FieldGroup className="grid p-4 sm:grid-cols-2">
               <form.Field name="audioMode">
                 {(field) => (
                   <EnumSelectField
@@ -614,7 +614,7 @@ function SettingsPage() {
 
         <TabsContent value="dmx">
           <SectionPanel title="DMX Output" description="Open DMX USB or simulation mode">
-            <FieldGroup className="grid gap-5 p-4 sm:grid-cols-2">
+            <FieldGroup className="grid p-4 sm:grid-cols-2">
               <form.Field name="dmxPort">
                 {(field) => (
                   <Field className="sm:col-span-2">
@@ -712,7 +712,7 @@ function SettingsPage() {
           >
             <FieldSet className="p-4">
               <FieldLegend variant="label">Programs</FieldLegend>
-              <FieldGroup className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+              <FieldGroup className="grid md:grid-cols-2 xl:grid-cols-4">
                 <form.Field name="visualizationMode">
                   {(field) => (
                     <EnumSelectField
@@ -778,7 +778,7 @@ function SettingsPage() {
 
             <FieldSet className="border-t p-4">
               <FieldLegend variant="label">Response</FieldLegend>
-              <FieldGroup className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+              <FieldGroup className="grid md:grid-cols-2 xl:grid-cols-3">
                 <form.Field name="intensity">
                   {(field) => (
                     <SliderNumberField

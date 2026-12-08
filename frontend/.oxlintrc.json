@@ -149,35 +149,11 @@
           },
           {
             "pattern": "^FieldGroup$",
-            "allow": ["layout", "border-t", "gap-4", "gap-5", "p-4"]
+            "allow": ["layout", "border-t", "gap-4", "p-4"]
           },
           {
             "pattern": "^FieldSet$",
             "allow": ["layout", "border", "border-t", "p-4"]
-          },
-          {
-            "pattern": "^Progress$",
-            "allow": [
-              "layout",
-              "gap-x-3",
-              "gap-y-1",
-              "gap-y-2",
-              "**:data-[slot=progress-indicator]:bg-chart-1",
-              "**:data-[slot=progress-indicator]:bg-chart-2",
-              "**:data-[slot=progress-indicator]:bg-chart-3",
-              "**:data-[slot=progress-indicator]:bg-chart-4",
-              "**:data-[slot=progress-indicator]:bg-chart-5",
-              "**:data-[slot=progress-indicator]:bg-primary",
-              "**:data-[slot=progress-indicator]:bg-destructive"
-            ]
-          },
-          {
-            "pattern": "^ProgressLabel$",
-            "allow": ["layout", "font-heading", "text-caption", "text-xs"]
-          },
-          {
-            "pattern": "^ProgressValue$",
-            "allow": ["layout", "text-caption", "text-xs"]
           },
           {
             "pattern": "^Skeleton$",

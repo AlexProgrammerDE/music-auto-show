@@ -15,6 +15,7 @@ import { toast } from "sonner"
 
 import { AnalyzerView } from "@/components/analyzer-view"
 import { ConfirmCredenza } from "@/components/confirm-credenza"
+import { ToneProgress, ToneProgressLabel, ToneProgressValue } from "@/components/level-meter"
 import { PageSkeleton } from "@/components/page-skeleton"
 import { PerformanceDeck } from "@/components/performance-deck"
 import { SectionPanel } from "@/components/section-panel"
@@ -30,7 +31,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress"
 import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
@@ -289,22 +289,20 @@ function RecordingPanel({
     <>
       <SectionPanel title="Recording" description="Capture the active analysis source">
         <div className="grid gap-4 p-4">
-          <Progress
+          <ToneProgress
             value={progress}
-            className={cn(
-              "gap-x-3 gap-y-2",
-              recording?.recording && "**:data-[slot=progress-indicator]:bg-destructive",
-            )}
+            tone={recording?.recording ? "destructive" : "primary"}
+            className="gap-y-2"
           >
-            <ProgressLabel className="text-xs">Capture duration</ProgressLabel>
-            <ProgressValue className="text-xs">
+            <ToneProgressLabel className="text-xs">Capture duration</ToneProgressLabel>
+            <ToneProgressValue className="text-xs">
               {() =>
                 `${formatDuration(recording?.durationSeconds ?? 0)} / ${formatDuration(
                   recording?.maxDurationSeconds ?? 0,
                 )}`
               }
-            </ProgressValue>
-          </Progress>
+            </ToneProgressValue>
+          </ToneProgress>
           <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
