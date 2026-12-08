@@ -78,10 +78,7 @@
         "minimumDescriptionLength": 10
       }
     ],
-    // Existing helpers use ordinary function signatures.
-    "effecttsgo/missing-pipeable-signature": "off",
     // Preserve existing UI truthiness checks for rendering and filtering.
-    "effecttsgo/strict-boolean-expressions": "off",
     "import/no-cycle": ["error", { "ignoreTypes": true }],
     "import/no-named-as-default": "off",
     "import/no-unassigned-import": "off",
@@ -423,7 +420,6 @@
     "shadcn/no-raw-colors": "error",
     "shadcn/no-unknown-classes": "error",
     "shadcn/require-static-classes": "error",
-    "typescript/prefer-optional-chain": "error",
     "effecttsgo/promise-race-in-effect": "error"
   },
   "extends": [
