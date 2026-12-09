@@ -448,7 +448,9 @@
     "eslint/func-name-matching": "error",
     "typescript/parameter-properties": "error",
     "import/extensions": "error",
-    "import/newline-after-import": "error"
+    "import/newline-after-import": "error",
+    // Unstable Effect modules such as effect/http are allowed. HTTP goes through HttpClient.
+    "effecttsgo/unstable-api-usage": "off"
   },
   "extends": [
     "./node_modules/@effect/tsgo/oxlint-presets/strict.json",
@@ -479,23 +481,6 @@
       "files": ["**/*.{ts,tsx,mts,cts}"],
       "rules": {
         "eslint/no-undef": "off"
-      }
-    },
-    {
-      // The data layer runs on Effect Atom, which Effect marks as unstable.
-      "files": [
-        "src/components/bluetooth-receiver-panel.tsx",
-        "src/hooks/use-show-atoms.ts",
-        "src/hooks/use-snapshot-stream.ts",
-        "src/hooks/use-snapshot-stream.test.ts",
-        "src/lib/show-atoms.ts",
-        "src/lib/show-atoms.test.ts",
-        "src/main.tsx",
-        "src/routes/__root.tsx",
-        "src/routes/settings.tsx"
-      ],
-      "rules": {
-        "effecttsgo/unstable-api-usage": "off"
       }
     },
     {
