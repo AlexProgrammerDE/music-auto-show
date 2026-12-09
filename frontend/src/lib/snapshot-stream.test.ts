@@ -10,9 +10,7 @@ describe("reconnectSnapshotStream", () => {
       connections += 1
     }).pipe(reconnectSnapshotStream, Effect.runFork)
 
-    await new Promise((resolve) => {
-      setTimeout(resolve, 620)
-    })
+    await Effect.runPromise(Effect.sleep("620 millis"))
     await fiber.pipe(Fiber.interrupt, Effect.runPromise)
 
     expect(connections).toBeGreaterThanOrEqual(3)
