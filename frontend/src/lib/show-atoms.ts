@@ -1,4 +1,4 @@
-import { Cause, Effect, Option, Queue, Schedule } from "effect"
+import { Cause, Clock, Effect, Option, Queue, Schedule } from "effect"
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity"
 
 import type {
@@ -235,19 +235,27 @@ export const bluetoothDeviceAtom = bluetoothMutation(
  * Loads query atoms before a route renders. A failed atom loads again. A stale
  * atom shows its cached value and refreshes in the background.
  */
-export async function loadAtoms<E>(
+export function loadAtoms<E>(
   registry: AtomRegistry.AtomRegistry,
   atoms: readonly ResultAtom<unknown, E>[],
 ) {
-  const now = Date.now()
-  await Promise.all(
-    atoms.map((atom) => {
-      const current = registry.get(atom)
-      const failed = AsyncResult.isFailure(current)
-      const stale =
-        AsyncResult.isSuccess(current) && !current.waiting && now - current.timestamp > staleTimeMs
-      if (failed || stale) registry.refresh(atom)
-      return Effect.runPromise(AtomRegistry.getResult(registry, atom, { suspendOnWaiting: failed }))
-    }),
-  )
+  const load = Effect.gen(function* () {
+    const now = yield* Clock.currentTimeMillis
+    yield* Effect.forEach(
+      atoms,
+      (atom) => {
+        const current = registry.get(atom)
+        const failed = AsyncResult.isFailure(current)
+        const stale =
+          AsyncResult.isSuccess(current) &&
+          !current.waiting &&
+          now - current.timestamp > staleTimeMs
+        if (failed || stale) registry.refresh(atom)
+        return AtomRegistry.getResult(registry, atom, { suspendOnWaiting: failed })
+      },
+      { concurrency: "unbounded", discard: true },
+    )
+  })
+  // Route loader boundary: TanStack Router waits for this Promise.
+  return Effect.runPromise(load)
 }

@@ -8,7 +8,7 @@ import {
   WarningOctagonIcon,
 } from "@phosphor-icons/react"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { Option } from "effect"
+import { DateTime, Option } from "effect"
 import { createStandardSchemaV1, useQueryState } from "nuqs"
 import { lazy, Suspense, useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
@@ -281,7 +281,7 @@ function RecordingPanel({
   readonly recordingUrl: string | undefined
 }) {
   // oxlint-disable-next-line react/hook-use-state -- Capture the filename date once per mount. It has no setter.
-  const [recordingDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [recordingDate] = useState(() => DateTime.formatIso(DateTime.nowUnsafe()).slice(0, 10))
   const progress = recording?.maxDurationSeconds
     ? (recording.durationSeconds / recording.maxDurationSeconds) * 100
     : 0
