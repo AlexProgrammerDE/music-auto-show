@@ -1,5 +1,6 @@
+import { describe, expect, it } from "bun:test"
+
 import { create } from "@bufbuild/protobuf"
-import { describe, expect, it } from "vitest"
 
 import { FixtureStateSchema } from "@/gen/music_auto_show/v1/music_auto_show_pb"
 import {
@@ -73,11 +74,10 @@ describe("stage view model", () => {
   })
 
   it("shows continuous Techno Derby strobe as steady under reduced motion", () => {
-    expect(
-      Array.from({ length: 16 }, (_, emitterIndex) =>
-        strobePatternLevel(18, emitterIndex, 16, 0, 0.5, true),
-      ),
-    ).toStrictEqual(Array.from({ length: 16 }, () => 0.6))
+    const levels: number[] = Array.from({ length: 16 }, (_, emitterIndex) =>
+      strobePatternLevel(18, emitterIndex, 16, 0, 0.5, true),
+    )
+    expect(levels).toStrictEqual(Array.from({ length: 16 }, () => 0.6))
   })
 
   it("previews Techno Derby chase patterns as deterministic selective groups", () => {

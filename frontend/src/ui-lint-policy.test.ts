@@ -1,8 +1,8 @@
+import { describe, expect, it } from "bun:test"
 /// <reference types="node" />
 import { readdirSync, readFileSync } from "node:fs"
 
 import { Record, Schema } from "effect"
-import { describe, expect, it } from "vitest"
 
 import oxlintConfigSource from "../.oxlintrc.json?raw"
 

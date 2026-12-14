@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it } from "bun:test"
 
 import { MusicSection } from "@/gen/music_auto_show/v1/music_auto_show_pb"
 import {

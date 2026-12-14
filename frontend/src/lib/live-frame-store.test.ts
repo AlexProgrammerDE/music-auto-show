@@ -1,5 +1,6 @@
+import { afterEach, describe, expect, test } from "bun:test"
+
 import { create } from "@bufbuild/protobuf"
-import { afterEach, describe, expect, test } from "vitest"
 
 import {
   FixtureStateSchema,

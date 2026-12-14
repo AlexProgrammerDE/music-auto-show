@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest"
+import { describe, expect, test } from "bun:test"
 
 import { EffectDriver, VisualizationMode } from "@/gen/music_auto_show/v1/music_auto_show_pb"
 import { assignFrequencyBands, signalPath } from "@/lib/signal-to-show"

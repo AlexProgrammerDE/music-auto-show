@@ -1,23 +1,26 @@
+import { afterEach, describe, expect, mock, test } from "bun:test"
+
 import { create } from "@bufbuild/protobuf"
-import { Effect } from "effect"
+import { Context, Effect, Layer } from "effect"
 import { AtomRegistry } from "effect/reactivity"
-import { afterEach, describe, expect, test, vi } from "vitest"
 
 import { LiveFrameSchema, type LiveFrame } from "@/gen/music_auto_show/v1/music_auto_show_pb"
-import { liveFrameStreamAtom } from "@/hooks/use-snapshot-stream"
 import { latestLiveFrame, resetLiveFrameStore } from "@/lib/live-frame-store"
+import { waitFor } from "@/tests/wait-for"
 
-const streams = vi.hoisted(() => ({
+const streams = {
   watchLiveFrames: undefined as unknown,
-}))
+}
 
-vi.mock("@/lib/show-api", async () => {
-  const { Context, Layer } = await import("effect")
-  class ShowApi extends Context.Service<ShowApi, typeof streams>()(
-    "frontend/hooks/use-snapshot-stream.test/ShowApi",
-  ) {}
-  return { ShowApi, liveApi: streams, showApiLayer: Layer.succeed(ShowApi)(streams) }
-})
+class ShowApi extends Context.Service<ShowApi, typeof streams>()(
+  "frontend/hooks/use-snapshot-stream.test/ShowApi",
+) {}
+await mock.module("@/lib/show-api", () => ({
+  ShowApi,
+  liveApi: streams,
+  showApiLayer: Layer.succeed(ShowApi)(streams),
+}))
+const { liveFrameStreamAtom } = await import("@/hooks/use-snapshot-stream")
 
 afterEach(resetLiveFrameStore)
 
@@ -39,13 +42,13 @@ describe("liveFrameStreamAtom", () => {
       )
 
     const unmount = registry.mount(liveFrameStreamAtom)
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(latestLiveFrame()?.frame.sequence).toBe(7n)
     })
     expect(interrupted.value).toBe(false)
 
     unmount()
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(interrupted.value).toBe(true)
     })
   })

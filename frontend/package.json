@@ -11,7 +11,7 @@
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "typecheck": "vite build --emptyOutDir=false && tsrs -b",
-    "test": "vitest run",
+    "test": "bun test --isolate",
     "check": "bun run format:check && bun run typecheck && bun run lint && bun run test && bun run knip",
     "preview": "vite preview",
     "prepare": "effect-tsgo patch --no-typescript --oxlint --tsrs",
@@ -50,6 +50,7 @@
     "@shadcn/lint": "0.2.5",
     "@tanstack/eslint-plugin-router": "1.163.0",
     "@tanstack/router-plugin": "^1.168.22",
+    "@types/bun": "1.4.5",
     "@types/node": "^26.0.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -58,13 +59,11 @@
     "eslint": "10.17.0",
     "eslint-plugin-better-tailwindcss": "4.12.0",
     "eslint-plugin-react-hooks": "7.1.1",
-    "jsdom": "^31.0.0",
     "knip": "6.55.0",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "tsrs": "7.1.0-rc.2",
     "typescript": "~7.0.0",
-    "vite": "^8",
-    "vitest": "^5.0.0"
+    "vite": "^8"
   }
 }
