@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && tsrs -b",
-    "lint": "oxlint .",
+    "lint:effect": "bun check-effect.ts",
+    "lint": "oxlint . && bun run lint:effect",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "typecheck": "vite build --emptyOutDir=false && tsrs -b",

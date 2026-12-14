@@ -88,139 +88,134 @@ function rpcFailure(operation: string, cause: unknown) {
   })
 }
 
-function requireMessage<T>(operation: string, value: T | undefined): T {
-  if (value === undefined) {
-    throw new Error(`${operation} returned an incomplete response`)
-  }
-  return value
+function rpc<Response, Value>(
+  operation: string,
+  request: (signal: AbortSignal) => Promise<Response>,
+  select: (response: Response) => Value | undefined,
+) {
+  return Effect.tryPromise({
+    try: request,
+    catch: (cause) => rpcFailure(operation, cause),
+  }).pipe(
+    Effect.flatMap((response) => {
+      const value = select(response)
+      return value === undefined
+        ? Effect.fail(
+            RpcFailure.make({ operation, message: `${operation} returned an incomplete response` }),
+          )
+        : Effect.succeed(value)
+    }),
+  )
 }
 
 export const liveApi: ShowApiShape = {
-  getSnapshot: Effect.tryPromise({
-    try: async (signal) =>
-      requireMessage("GetSnapshot", (await client.getSnapshot({}, { signal })).snapshot),
-    catch: (cause) => rpcFailure("GetSnapshot", cause),
-  }),
-  getConfig: Effect.tryPromise({
-    try: async (signal) =>
-      requireMessage("GetConfig", (await client.getConfig({}, { signal })).config),
-    catch: (cause) => rpcFailure("GetConfig", cause),
-  }),
+  getSnapshot: rpc(
+    "GetSnapshot",
+    (signal) => client.getSnapshot({}, { signal }),
+    (response) => response.snapshot,
+  ),
+  getConfig: rpc(
+    "GetConfig",
+    (signal) => client.getConfig({}, { signal }),
+    (response) => response.config,
+  ),
   updateConfig: (config) =>
-    Effect.tryPromise({
-      try: async (signal) =>
-        requireMessage("UpdateConfig", (await client.updateConfig({ config }, { signal })).config),
-      catch: (cause) => rpcFailure("UpdateConfig", cause),
-    }),
-  exportConfig: Effect.tryPromise({
-    try: async (signal) => {
-      const response = await client.exportConfig({}, { signal })
-      return { json: response.json, filename: response.filename }
-    },
-    catch: (cause) => rpcFailure("ExportConfig", cause),
-  }),
+    rpc(
+      "UpdateConfig",
+      (signal) => client.updateConfig({ config }, { signal }),
+      (response) => response.config,
+    ),
+  exportConfig: rpc(
+    "ExportConfig",
+    (signal) => client.exportConfig({}, { signal }),
+    ({ json, filename }) => ({ json, filename }),
+  ),
   importConfig: (json) =>
-    Effect.tryPromise({
-      try: async (signal) =>
-        requireMessage("ImportConfig", (await client.importConfig({ json }, { signal })).config),
-      catch: (cause) => rpcFailure("ImportConfig", cause),
-    }),
-  resetConfig: Effect.tryPromise({
-    try: async (signal) =>
-      requireMessage("ResetConfig", (await client.resetConfig({}, { signal })).config),
-    catch: (cause) => rpcFailure("ResetConfig", cause),
-  }),
-  listAudioDevices: Effect.tryPromise({
-    try: async (signal) => (await client.listAudioDevices({}, { signal })).devices,
-    catch: (cause) => rpcFailure("ListAudioDevices", cause),
-  }),
-  getBluetoothReceiverStatus: Effect.tryPromise({
-    try: async (signal) =>
-      requireMessage(
-        "GetBluetoothReceiverStatus",
-        (await client.getBluetoothReceiverStatus({}, { signal })).status,
-      ),
-    catch: (cause) => rpcFailure("GetBluetoothReceiverStatus", cause),
-  }),
+    rpc(
+      "ImportConfig",
+      (signal) => client.importConfig({ json }, { signal }),
+      (response) => response.config,
+    ),
+  resetConfig: rpc(
+    "ResetConfig",
+    (signal) => client.resetConfig({}, { signal }),
+    (response) => response.config,
+  ),
+  listAudioDevices: rpc(
+    "ListAudioDevices",
+    (signal) => client.listAudioDevices({}, { signal }),
+    (response) => response.devices,
+  ),
+  getBluetoothReceiverStatus: rpc(
+    "GetBluetoothReceiverStatus",
+    (signal) => client.getBluetoothReceiverStatus({}, { signal }),
+    (response) => response.status,
+  ),
   setBluetoothReceiverPairing: (enabled) =>
-    Effect.tryPromise({
-      try: async (signal) =>
-        requireMessage(
-          "SetBluetoothReceiverPairing",
-          (await client.setBluetoothReceiverPairing({ enabled, timeoutSeconds: 120 }, { signal }))
-            .status,
-        ),
-      catch: (cause) => rpcFailure("SetBluetoothReceiverPairing", cause),
-    }),
+    rpc(
+      "SetBluetoothReceiverPairing",
+      (signal) => client.setBluetoothReceiverPairing({ enabled, timeoutSeconds: 120 }, { signal }),
+      (response) => response.status,
+    ),
   connectBluetoothReceiverDevice: (deviceId) =>
-    Effect.tryPromise({
-      try: async (signal) =>
-        requireMessage(
-          "ConnectBluetoothReceiverDevice",
-          (await client.connectBluetoothReceiverDevice({ deviceId }, { signal })).status,
-        ),
-      catch: (cause) => rpcFailure("ConnectBluetoothReceiverDevice", cause),
-    }),
+    rpc(
+      "ConnectBluetoothReceiverDevice",
+      (signal) => client.connectBluetoothReceiverDevice({ deviceId }, { signal }),
+      (response) => response.status,
+    ),
   disconnectBluetoothReceiverDevice: (deviceId) =>
-    Effect.tryPromise({
-      try: async (signal) =>
-        requireMessage(
-          "DisconnectBluetoothReceiverDevice",
-          (await client.disconnectBluetoothReceiverDevice({ deviceId }, { signal })).status,
-        ),
-      catch: (cause) => rpcFailure("DisconnectBluetoothReceiverDevice", cause),
-    }),
+    rpc(
+      "DisconnectBluetoothReceiverDevice",
+      (signal) => client.disconnectBluetoothReceiverDevice({ deviceId }, { signal }),
+      (response) => response.status,
+    ),
   forgetBluetoothReceiverDevice: (deviceId) =>
-    Effect.tryPromise({
-      try: async (signal) =>
-        requireMessage(
-          "ForgetBluetoothReceiverDevice",
-          (await client.forgetBluetoothReceiverDevice({ deviceId }, { signal })).status,
-        ),
-      catch: (cause) => rpcFailure("ForgetBluetoothReceiverDevice", cause),
-    }),
-  listGrandMa2FixtureTypes: Effect.tryPromise({
-    try: async (signal) => (await client.listGrandMa2FixtureTypes({}, { signal })).fixtureTypes,
-    catch: (cause) => rpcFailure("ListGrandMa2FixtureTypes", cause),
-  }),
+    rpc(
+      "ForgetBluetoothReceiverDevice",
+      (signal) => client.forgetBluetoothReceiverDevice({ deviceId }, { signal }),
+      (response) => response.status,
+    ),
+  listGrandMa2FixtureTypes: rpc(
+    "ListGrandMa2FixtureTypes",
+    (signal) => client.listGrandMa2FixtureTypes({}, { signal }),
+    (response) => response.fixtureTypes,
+  ),
   importGrandMa2Fixture: (filename, xml) =>
-    Effect.tryPromise({
-      try: async (signal) => {
-        const response = await client.importGrandMa2Fixture({ filename, xml }, { signal })
-        return {
-          config: requireMessage("ImportGrandMa2Fixture", response.config),
-          fixtureTypes: response.fixtureTypes,
-        }
-      },
-      catch: (cause) => rpcFailure("ImportGrandMa2Fixture", cause),
-    }),
+    rpc(
+      "ImportGrandMa2Fixture",
+      (signal) => client.importGrandMa2Fixture({ filename, xml }, { signal }),
+      (response) =>
+        response.config === undefined
+          ? undefined
+          : { config: response.config, fixtureTypes: response.fixtureTypes },
+    ),
   controlShow: (command) =>
-    Effect.tryPromise({
-      try: async (signal) =>
-        requireMessage("ControlShow", (await client.controlShow({ command }, { signal })).result),
-      catch: (cause) => rpcFailure("ControlShow", cause),
-    }),
+    rpc(
+      "ControlShow",
+      (signal) => client.controlShow({ command }, { signal }),
+      (response) => response.result,
+    ),
   setBlackout: (enabled) =>
-    Effect.tryPromise({
-      try: async (signal) =>
-        requireMessage("SetBlackout", (await client.setBlackout({ enabled }, { signal })).result),
-      catch: (cause) => rpcFailure("SetBlackout", cause),
-    }),
-  startRecording: Effect.tryPromise({
-    try: async (signal) =>
-      requireMessage("StartRecording", (await client.startRecording({}, { signal })).status),
-    catch: (cause) => rpcFailure("StartRecording", cause),
-  }),
-  stopRecording: Effect.tryPromise({
-    try: async (signal) =>
-      requireMessage("StopRecording", (await client.stopRecording({}, { signal })).recording),
-    catch: (cause) => rpcFailure("StopRecording", cause),
-  }),
-  clearRecording: Effect.tryPromise({
-    try: async (signal) =>
-      requireMessage("ClearRecording", (await client.clearRecording({}, { signal })).status),
-    catch: (cause) => rpcFailure("ClearRecording", cause),
-  }),
+    rpc(
+      "SetBlackout",
+      (signal) => client.setBlackout({ enabled }, { signal }),
+      (response) => response.result,
+    ),
+  startRecording: rpc(
+    "StartRecording",
+    (signal) => client.startRecording({}, { signal }),
+    (response) => response.status,
+  ),
+  stopRecording: rpc(
+    "StopRecording",
+    (signal) => client.stopRecording({}, { signal }),
+    (response) => response.recording,
+  ),
+  clearRecording: rpc(
+    "ClearRecording",
+    (signal) => client.clearRecording({}, { signal }),
+    (response) => response.status,
+  ),
   watchSnapshots: (onSnapshot) =>
     Effect.tryPromise({
       try: async (signal) => {
