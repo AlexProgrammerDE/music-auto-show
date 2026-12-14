@@ -56,9 +56,7 @@ import {
 } from "@/lib/show-atoms"
 import { cn } from "@/lib/utils"
 
-const StageView = lazy(async () => ({
-  default: (await import("@/components/stage-view")).StageView,
-}))
+const StageView = lazy(() => import("@/components/stage-view"))
 const AmbientVisualizer = lazy(() => import("@/components/ambient-visualizer"))
 
 export const Route = createFileRoute("/")({

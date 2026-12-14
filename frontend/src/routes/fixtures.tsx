@@ -10,7 +10,6 @@ import {
 } from "@phosphor-icons/react"
 import { createFileRoute } from "@tanstack/react-router"
 import { createColumnHelper, tableFeatures, useTable } from "@tanstack/react-table"
-import { Exit } from "effect"
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
 
@@ -61,6 +60,7 @@ import {
   grandMa2FixtureTypesAtom,
   importGrandMa2FixtureAtom,
   loadAtoms,
+  newFixtureIdAtom,
   snapshotAtom,
   updateConfigAtom,
 } from "@/lib/show-atoms"
@@ -181,10 +181,16 @@ function FixturesPage() {
     [fixtureTypes],
   )
 
-  const updateMutation = useShowMutation(updateConfigAtom, () => {
+  const patchSaved = () => {
     setNewFixture(undefined)
     setRemovingFixtureId(undefined)
     toast.success("Fixture patch saved")
+  }
+  const updateMutation = useShowMutation(updateConfigAtom, patchSaved)
+  // Shares the update atom, and also closes the edit dialog after a save.
+  const editMutation = useShowMutation(updateConfigAtom, () => {
+    patchSaved()
+    setEditingFixtureId(undefined)
   })
 
   const importMutation = useShowMutation(importGrandMa2FixtureAtom, (result) => {
@@ -230,7 +236,7 @@ function FixturesPage() {
     0,
   )
 
-  const createFixture = () => {
+  const createFixture = useShowMutation(newFixtureIdAtom, (id) => {
     const placementIndex = config.fixtures.length
     const placementX = -3 + (placementIndex % 5) * 1.5
     const placementZ = Math.floor(placementIndex / 5)
@@ -246,7 +252,7 @@ function FixturesPage() {
     )
     setNewFixture(
       create(FixtureConfigSchema, {
-        id: crypto.randomUUID(),
+        id,
         name: `New fixture ${config.fixtures.length + 1}`,
         fixtureTypeId: fixtureTypes[0]?.id ?? "",
         startChannel: nextStartChannel,
@@ -267,7 +273,7 @@ function FixturesPage() {
         }),
       }),
     )
-  }
+  })
 
   return (
     <div className="grid gap-5">
@@ -288,7 +294,12 @@ function FixturesPage() {
             <UploadSimpleIcon data-icon="inline-start" aria-hidden="true" />
             Import grandMA2 XML
           </Button>
-          <Button disabled={fixtureTypes.length === 0} onClick={createFixture}>
+          <Button
+            disabled={fixtureTypes.length === 0}
+            onClick={() => {
+              void createFixture.mutate()
+            }}
+          >
             <PlusIcon data-icon="inline-start" aria-hidden="true" />
             Add fixture
           </Button>
@@ -461,10 +472,10 @@ function FixturesPage() {
           onOpenChange={(open) => {
             if (!open) setNewFixture(undefined)
           }}
-          onSave={async (fixture) => {
+          onSave={(fixture) => {
             const next = clone(ShowConfigSchema, config)
             next.fixtures.push(fixture)
-            await updateMutation.mutate(next)
+            return updateMutation.mutate(next)
           }}
         />
       ) : null}
@@ -485,12 +496,12 @@ function FixturesPage() {
           onOpenChange={(open) => {
             if (!open) setEditingFixtureId(undefined)
           }}
-          onSave={async (fixture) => {
+          onSave={(fixture) => {
             const next = clone(ShowConfigSchema, config)
             next.fixtures = next.fixtures.map((candidate) =>
               candidate.id === fixture.id ? fixture : candidate,
             )
-            if (Exit.isSuccess(await updateMutation.mutate(next))) setEditingFixtureId(undefined)
+            return editMutation.mutate(next)
           }}
         />
       ) : null}

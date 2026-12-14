@@ -1099,7 +1099,7 @@ function updateFixtureVisuals(
   runtime.renderer.render(runtime.scene, runtime.camera)
 }
 
-export function StageView({
+export default function StageView({
   fixtures,
   fixtureTypes,
   states,

@@ -52,7 +52,7 @@ type FixtureEditorProps = {
   readonly open: boolean
   readonly pending: boolean
   readonly onOpenChange: (open: boolean) => void
-  readonly onSave: (fixture: FixtureConfig) => Promise<void>
+  readonly onSave: (fixture: FixtureConfig) => Promise<unknown>
 }
 
 function fixtureTypeLabel(fixtureType: GrandMa2FixtureType) {
@@ -99,7 +99,7 @@ export function FixtureEditor({
       focusTargetY: stageInputValue(placement?.focusTargetYM, 0),
       focusTargetZ: stageInputValue(placement?.focusTargetZM, 4.2),
     },
-    onSubmit: async ({ value }) => {
+    onSubmit: ({ value }) => {
       const next = clone(FixtureConfigSchema, fixture)
       next.name = value.name.trim()
       next.fixtureTypeId = value.fixtureTypeId
@@ -122,7 +122,7 @@ export function FixtureEditor({
         focusTargetYM: value.focusTargetY,
         focusTargetZM: value.focusTargetZ,
       })
-      await onSave(next)
+      return onSave(next)
     },
   })
 

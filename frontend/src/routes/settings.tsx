@@ -9,7 +9,8 @@ import {
 } from "@phosphor-icons/react"
 import { useForm } from "@tanstack/react-form"
 import { createFileRoute } from "@tanstack/react-router"
-import { Number as EffectNumber } from "effect"
+import { Effect, Number as EffectNumber, Option, Schema } from "effect"
+import { Atom } from "effect/reactivity"
 import { useState } from "react"
 import { toast } from "sonner"
 
@@ -133,24 +134,41 @@ function configFormValues(config: ShowConfig) {
   }
 }
 
-function chooseConfigFile() {
-  // oxlint-disable-next-line effecttsgo/new-promise -- bridges the DOM file picker callback for an async React click handler.
-  return new Promise<{ readonly json: string; readonly name: string } | undefined>((resolve) => {
+// oxlint-disable-next-line unicorn/throw-new-error -- Schema.TaggedError is a factory for the base class.
+class ConfigFileReadError extends Schema.TaggedError<
+  ConfigFileReadError,
+  { readonly brand: unique symbol }
+>()("ConfigFileReadError", { message: Schema.String }) {}
+
+/** Opens the file picker. Succeeds with None when no file was chosen. */
+const chooseConfigFileAtom = Atom.fn(() =>
+  Effect.callback<Option.Option<File>>((resume) => {
     const input = document.createElement("input")
     input.type = "file"
     input.accept = "application/json,.json"
     input.addEventListener("change", () => {
-      const file = input.files?.[0]
-      if (!file) {
-        resolve(undefined)
-        return
-      }
-      const read = async () => ({ json: await file.text(), name: file.name })
-      resolve(read())
+      resume(Effect.succeed(Option.fromNullishOr(input.files?.[0])))
+    })
+    input.addEventListener("cancel", () => {
+      resume(Effect.succeedNone)
     })
     input.click()
-  })
-}
+  }).pipe(
+    Effect.flatMap(
+      Option.match({
+        onNone: () => Effect.succeedNone,
+        onSome: (file) =>
+          Effect.tryPromise({
+            try: () => file.text(),
+            catch: (cause) =>
+              ConfigFileReadError.make({
+                message: cause instanceof Error ? cause.message : String(cause),
+              }),
+          }).pipe(Effect.map((json) => Option.some({ json, name: file.name }))),
+      }),
+    ),
+  ),
+)
 
 function downloadConfig(json: string, filename: string) {
   const url = URL.createObjectURL(new Blob([json], { type: "application/json" }))
@@ -230,21 +248,16 @@ function SettingsPage() {
     readonly json: string
     readonly name: string
   }>()
-  const importConfigFile = async () => {
-    try {
-      const selected = await chooseConfigFile()
-      if (selected) setPendingImport(selected)
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error))
-    }
-  }
+  const chooseConfigFile = useShowMutation(chooseConfigFileAtom, (selected) => {
+    if (Option.isSome(selected)) setPendingImport(selected.value)
+  })
   const saveMutation = useShowMutation(updateConfigAtom, () => {
     toast.success("Show configuration saved")
   })
 
   const form = useForm({
     defaultValues: configFormValues(config),
-    onSubmit: async ({ value }) => {
+    onSubmit: ({ value }) => {
       const next = clone(ShowConfigSchema, config)
       next.name = value.name.trim()
       next.dmx = create(DmxConfigSchema, {
@@ -278,7 +291,7 @@ function SettingsPage() {
         strobeEffectSpeed: value.strobeEffectSpeed,
         harmonyPaletteEnabled: value.harmonyPaletteEnabled,
       })
-      await saveMutation.mutate(next)
+      return saveMutation.mutate(next)
     },
   })
 
@@ -326,7 +339,7 @@ function SettingsPage() {
             variant="outline"
             disabled={importMutation.pending}
             onClick={() => {
-              void importConfigFile()
+              void chooseConfigFile.mutate()
             }}
           >
             {importMutation.pending ? (

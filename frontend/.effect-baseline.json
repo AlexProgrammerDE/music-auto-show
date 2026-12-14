@@ -1,9 +1,4 @@
 {
-  "src/components/fixture-editor.tsx#async-function": 1,
   "src/hooks/use-show-atoms.ts#async-function": 1,
-  "src/lib/show-atoms.ts#runtime-execution": 1,
-  "src/routes/fixtures.tsx#async-function": 2,
-  "src/routes/fixtures.tsx#crypto-random-uuid": 1,
-  "src/routes/index.tsx#async-function": 1,
-  "src/routes/settings.tsx#async-function": 3
+  "src/lib/show-atoms.ts#runtime-execution": 1
 }

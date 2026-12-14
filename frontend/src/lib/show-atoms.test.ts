@@ -14,6 +14,7 @@ import {
   configAtom,
   controlShowAtom,
   loadAtoms,
+  newFixtureIdAtom,
   snapshotAtom,
   updateConfigAtom,
 } from "@/lib/show-atoms"
@@ -194,5 +195,21 @@ describe("loadAtoms", () => {
     vi.setSystemTime(Date.now() + 16_000)
     await loadAtoms(registry, [configAtom])
     expect(fetched.calls.count).toBe(2)
+  })
+})
+
+describe("newFixtureIdAtom", () => {
+  test("generates a different UUIDv4 for each fixture", async () => {
+    const registry = makeRegistry()
+    registry.mount(newFixtureIdAtom)
+    const next = async () => {
+      registry.set(newFixtureIdAtom, undefined)
+      return Effect.runPromise(AtomRegistry.getResult(registry, newFixtureIdAtom))
+    }
+
+    const first = await next()
+    const second = await next()
+    expect(first).toMatch(/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/u)
+    expect(second).not.toBe(first)
   })
 })
