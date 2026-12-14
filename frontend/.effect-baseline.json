@@ -1,16 +1,9 @@
 {
-  "src/components/bluetooth-receiver-panel.tsx#unstable-api-usage": 3,
   "src/components/fixture-editor.tsx#async-function": 1,
   "src/hooks/use-show-atoms.ts#async-function": 1,
-  "src/hooks/use-show-atoms.ts#unstable-api-usage": 6,
-  "src/hooks/use-snapshot-stream.ts#unstable-api-usage": 4,
   "src/lib/show-atoms.ts#runtime-execution": 1,
-  "src/lib/show-atoms.ts#unstable-api-usage": 28,
-  "src/main.tsx#unstable-api-usage": 3,
-  "src/routes/__root.tsx#unstable-api-usage": 1,
   "src/routes/fixtures.tsx#async-function": 2,
   "src/routes/fixtures.tsx#crypto-random-uuid": 1,
   "src/routes/index.tsx#async-function": 1,
-  "src/routes/settings.tsx#async-function": 3,
-  "src/routes/settings.tsx#unstable-api-usage": 1
+  "src/routes/settings.tsx#async-function": 3
 }
