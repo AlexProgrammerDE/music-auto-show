@@ -4,7 +4,6 @@
   "src/hooks/use-show-atoms.ts#async-function": 1,
   "src/hooks/use-show-atoms.ts#unstable-api-usage": 6,
   "src/hooks/use-snapshot-stream.ts#unstable-api-usage": 4,
-  "src/lib/show-api.ts#async-function": 2,
   "src/lib/show-atoms.ts#async-function": 1,
   "src/lib/show-atoms.ts#global-date": 1,
   "src/lib/show-atoms.ts#runtime-execution": 1,

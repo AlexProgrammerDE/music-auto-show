@@ -108,6 +108,46 @@ function rpc<Response, Value>(
   )
 }
 
+function watch<Response>(
+  operation: string,
+  connect: (signal: AbortSignal) => AsyncIterable<Response>,
+  receive: (response: Response) => void,
+) {
+  const failure = (cause: unknown) => rpcFailure(operation, cause)
+  return Effect.acquireUseRelease(
+    Effect.try({
+      try: () => {
+        const controller = new AbortController()
+        const iterator = connect(controller.signal)[Symbol.asyncIterator]()
+        return { controller, iterator }
+      },
+      catch: failure,
+    }),
+    ({ iterator }) =>
+      Effect.gen(function* () {
+        const read = Effect.tryPromise({ try: () => iterator.next(), catch: failure })
+        for (let next = yield* read; !next.done; next = yield* read) {
+          const { value } = next
+          yield* Effect.try({
+            try: () => {
+              receive(value)
+            },
+            catch: failure,
+          })
+        }
+      }),
+    ({ controller, iterator }) =>
+      Effect.gen(function* () {
+        // Abort first so an outstanding read cannot block iterator cleanup.
+        controller.abort()
+        if (iterator.return) {
+          const close = iterator.return.bind(iterator)
+          yield* Effect.tryPromise({ try: () => close(), catch: failure }).pipe(Effect.ignore)
+        }
+      }),
+  )
+}
+
 export const liveApi: ShowApiShape = {
   getSnapshot: rpc(
     "GetSnapshot",
@@ -217,27 +257,21 @@ export const liveApi: ShowApiShape = {
     (response) => response.status,
   ),
   watchSnapshots: (onSnapshot) =>
-    Effect.tryPromise({
-      try: async (signal) => {
-        for await (const response of client.watchSnapshots({ intervalMs: 100 }, { signal })) {
-          if (response.snapshot !== undefined) {
-            onSnapshot(response.snapshot)
-          }
-        }
+    watch(
+      "WatchSnapshots",
+      (signal) => client.watchSnapshots({ intervalMs: 100 }, { signal }),
+      ({ snapshot }) => {
+        if (snapshot !== undefined) onSnapshot(snapshot)
       },
-      catch: (cause) => rpcFailure("WatchSnapshots", cause),
-    }),
+    ),
   watchLiveFrames: (onFrame) =>
-    Effect.tryPromise({
-      try: async (signal) => {
-        for await (const response of client.watchLiveFrames({ intervalMs: 25 }, { signal })) {
-          if (response.frame !== undefined) {
-            onFrame(response.frame)
-          }
-        }
+    watch(
+      "WatchLiveFrames",
+      (signal) => client.watchLiveFrames({ intervalMs: 25 }, { signal }),
+      ({ frame }) => {
+        if (frame !== undefined) onFrame(frame)
       },
-      catch: (cause) => rpcFailure("WatchLiveFrames", cause),
-    }),
+    ),
 }
 
 export const showApiLayer = Layer.succeed(ShowApi)(liveApi)
