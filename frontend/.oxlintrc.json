@@ -11,7 +11,15 @@
     "browser": true,
     "builtin": true
   },
-  "ignorePatterns": ["dist/**", "src/components/ui/**", "src/gen/**", "src/routeTree.gen.ts"],
+  // lint/effect-native.mjs is the shared effect-native Oxlint plugin. Oxlint loads it as plain
+  // JavaScript with an untyped plugin API, so the type-aware rules here cannot check it.
+  "ignorePatterns": [
+    "dist/**",
+    "lint/effect-native.mjs",
+    "src/components/ui/**",
+    "src/gen/**",
+    "src/routeTree.gen.ts"
+  ],
   "plugins": [
     "import",
     "jsx-a11y",

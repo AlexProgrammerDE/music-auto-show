@@ -123,6 +123,14 @@ Run `bun run prepare` when local Effect source is needed. It clones the referenc
 
 `bun run --cwd frontend lint:effect` runs the type-aware Effect pass with `frontend/.oxlint-effect.json`. It must report zero findings, including warnings. `bun run --cwd frontend lint` runs it too.
 
+The Effect pass also runs three rules on source and tests:
+
+- `effect-native/no-throw`: fail with a `Schema.TaggedError` through `Effect.fail` instead of `throw`.
+- `effect-native/no-try`: use `Effect.try`, `Effect.tryPromise`, `Result.try` or `Effect.ensuring` instead of `try`/`catch`/`finally`.
+- `promise/prefer-await-to-then`: compose Effects instead of `.then`, `.catch` and `.finally` chains. Ignore the rule's hint about `await`.
+
+The first two come from the oxlint JS plugin in `frontend/lint/effect-native.mjs`. Keep a `throw` or `try` only where an outside API requires it, with a line exception that gives the reason.
+
 ## React conventions
 
 - Keep page structure, headings, navigation, labels, and independent content mounted while data loads.
