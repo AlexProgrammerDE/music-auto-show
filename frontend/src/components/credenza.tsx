@@ -26,12 +26,11 @@ type CredenzaContextValue = {
   readonly mobile: boolean
 }
 
-const CredenzaContext = createContext<CredenzaContextValue | undefined>(undefined)
+// Outside a Credenza the parts render as their desktop dialog variants.
+const CredenzaContext = createContext<CredenzaContextValue>({ mobile: false })
 
 function useCredenza() {
-  const context = useContext(CredenzaContext)
-  if (!context) throw new Error("Credenza components must be nested inside Credenza")
-  return context
+  return useContext(CredenzaContext)
 }
 
 type CredenzaProps = {

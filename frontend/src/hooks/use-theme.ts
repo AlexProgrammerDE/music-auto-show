@@ -7,14 +7,10 @@ type ThemeProviderState = {
   setTheme: (theme: Theme) => void
 }
 
-export const ThemeProviderContext = React.createContext<ThemeProviderState | undefined>(undefined)
+// Outside a ThemeProvider the theme follows the system and cannot change.
+export const ThemeProviderContext = React.createContext<ThemeProviderState>({
+  theme: "system",
+  setTheme: () => undefined,
+})
 
-export const useTheme = () => {
-  const context = React.useContext(ThemeProviderContext)
-
-  if (context === undefined) {
-    throw new Error("useTheme must be used within a ThemeProvider")
-  }
-
-  return context
-}
+export const useTheme = () => React.useContext(ThemeProviderContext)

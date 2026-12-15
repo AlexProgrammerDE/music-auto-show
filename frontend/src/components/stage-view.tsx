@@ -1,4 +1,4 @@
-import { Number as EffectNumber } from "effect"
+import { Number as EffectNumber, Result } from "effect"
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import {
   ACESFilmicToneMapping,
@@ -1127,14 +1127,11 @@ export default function StageView({
   const attachCanvas = useCallback(
     (canvas: HTMLCanvasElement | null) => {
       if (!canvas) return undefined
-      let runtime: StageRuntime
-      try {
-        runtime = createStageRuntime(canvas, orderedFixtures, fixtureTypes)
-        setWebglUnavailable(false)
-      } catch {
-        setWebglUnavailable(true)
-        return undefined
-      }
+      // WebGLRenderer throws when the browser cannot create a WebGL context.
+      const created = Result.try(() => createStageRuntime(canvas, orderedFixtures, fixtureTypes))
+      setWebglUnavailable(Result.isFailure(created))
+      if (Result.isFailure(created)) return undefined
+      const runtime = created.success
 
       runtime.controls.listenToKeyEvents(canvas)
       const handleKeyDown = (event: KeyboardEvent) => {

@@ -27,10 +27,13 @@ declare module "@tanstack/react-router" {
   }
 }
 
-const rootElement = document.querySelector("#root")
-if (rootElement === null) {
-  throw new Error("index.html has no #root element")
+// index.html provides #root. Mount into a new element if a page ever lacks it.
+const mountRoot = () => {
+  const element = document.createElement("div")
+  document.body.append(element)
+  return element
 }
+const rootElement = document.querySelector("#root") ?? mountRoot()
 
 createRoot(rootElement).render(
   <StrictMode>
