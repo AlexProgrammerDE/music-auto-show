@@ -20,9 +20,13 @@ const violations = `export const label = (name: string) => {
 }
 
 export const next = (pending: Promise<string>) => pending.then(label)
+export function recover(p: Promise<string>) { return p.catch(String) }
+export function cleanup(p: Promise<string>) { return p.finally(String) }
 `
 
-const clean = `export const label = (name: string) => name
+const clean = `export const recover = Effect.catch(handler)
+export const stream = Stream.catch(handler)
+export const label = (name: string) => name
 `
 
 // Lints one file with the Effect config and returns the rule codes it reports.
@@ -49,9 +53,11 @@ effectTest(
     Effect.gen(function* () {
       const codes = yield* lint(violations)
       expect(codes).toStrictEqual([
+        "effect-native(no-promise-chain)",
+        "effect-native(no-promise-chain)",
+        "effect-native(no-promise-chain)",
         "effect-native(no-throw)",
         "effect-native(no-try)",
-        "promise(prefer-await-to-then)",
       ])
     }),
   { layer: BunServices.layer },

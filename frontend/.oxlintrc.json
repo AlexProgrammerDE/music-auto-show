@@ -170,7 +170,7 @@
     "eslint/vars-on-top": "error",
     "eslint/yoda": "error",
     "import/no-mutable-exports": "error",
-    "promise/prefer-await-to-then": "error",
+    "effect-native/no-promise-chain": "error",
     "promise/prefer-catch": "error",
     "react/no-redundant-should-component-update": "error",
     "react/no-set-state": "error",
@@ -532,6 +532,7 @@
     "reportUnusedDisableDirectives": "error"
   },
   "jsPlugins": [
+    "./lint/effect-native.mjs",
     { "name": "tanstack-router", "specifier": "@tanstack/eslint-plugin-router" },
     { "name": "react-hooks-js", "specifier": "eslint-plugin-react-hooks" },
     "@shadcn/lint",

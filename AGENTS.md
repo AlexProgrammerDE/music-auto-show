@@ -127,9 +127,9 @@ The Effect pass also runs three rules on source and tests:
 
 - `effect-native/no-throw`: fail with a `Schema.TaggedError` through `Effect.fail` instead of `throw`.
 - `effect-native/no-try`: use `Effect.try`, `Effect.tryPromise`, `Result.try` or `Effect.ensuring` instead of `try`/`catch`/`finally`.
-- `promise/prefer-await-to-then`: compose Effects instead of `.then`, `.catch` and `.finally` chains. Ignore the rule's hint about `await`.
+- `effect-native/no-promise-chain`: compose Effects instead of `.then`, `.catch` and `.finally` chains.
 
-The first two come from the oxlint JS plugin in `frontend/lint/effect-native.mjs`. Keep a `throw` or `try` only where an outside API requires it, with a line exception that gives the reason.
+All three rules come from the Oxlint JS plugin in `frontend/lint/effect-native.mjs`. Keep a `throw` or `try` only where an outside API requires it, with a line exception that gives the reason.
 
 ## React conventions
 
