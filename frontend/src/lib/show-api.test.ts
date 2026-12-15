@@ -1,4 +1,6 @@
 import { afterAll, expect, mock } from "bun:test"
+/// <reference types="node" />
+import { once } from "node:events"
 
 import { Effect, Exit, Fiber, Latch } from "effect"
 
@@ -69,15 +71,7 @@ effectTest("interrupting a snapshot read aborts the transport before closing its
           yield {}
           yield { snapshot: { name: "live" } }
           started.openUnsafe()
-          await new Promise<void>((resolve) => {
-            signal.addEventListener(
-              "abort",
-              () => {
-                resolve()
-              },
-              { once: true },
-            )
-          })
+          await once(signal, "abort")
         } finally {
           closed(signal.aborted)
         }

@@ -262,6 +262,6 @@ export function loadAtoms<E>(
       { concurrency: "unbounded", discard: true },
     )
   })
-  // Route loader boundary: TanStack Router waits for this Promise.
+  // oxlint-disable-next-line eslint/no-restricted-properties -- TanStack Router loaders are not Effect-aware and must return a Promise. Every route loads its atoms here.
   return Effect.runPromise(load)
 }

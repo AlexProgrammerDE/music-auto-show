@@ -1,6 +1,7 @@
-import { useAtom, useAtomSuspense } from "@effect/atom-react"
-import { Cause, Exit, Option } from "effect"
-import { AsyncResult, type Atom } from "effect/reactivity"
+import { useAtomSet, useAtomSuspense, useAtomValue } from "@effect/atom-react"
+import { Cause, Effect, Exit, Option } from "effect"
+import { AsyncResult, Atom } from "effect/reactivity"
+import { useMemo } from "react"
 import { toast } from "sonner"
 
 /** The message of the error that a failed atom or mutation reports. */
@@ -20,23 +21,43 @@ export function useShowQuery<A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A, E>
   return Option.getOrThrowWith(result.previousSuccess, () => Cause.squash(result.cause)).value
 }
 
+type MutationRequest<Arg, A> = {
+  readonly arg: Arg
+  readonly onSuccess: ((value: A, arg: Arg) => void) | undefined
+}
+
+/**
+ * Wraps a mutation atom. A run sets the mutation, waits for its result, and
+ * reports it: a success calls `onSuccess`, and a failure shows an error toast.
+ */
+export function reportingMutationAtom<Arg, A, E>(atom: Atom.AtomResultFn<Arg, A, E>) {
+  return Atom.fn((request: MutationRequest<Arg, A>, get) =>
+    get.setResult(atom, request.arg).pipe(
+      Effect.onExit((exit) =>
+        Effect.sync(() => {
+          if (Exit.isSuccess(exit)) {
+            request.onSuccess?.(exit.value, request.arg)
+          } else {
+            toast.error(causeMessage(exit.cause))
+          }
+        }),
+      ),
+    ),
+  )
+}
+
 /**
  * Runs a mutation atom. `mutate` resolves with the `Exit` and never rejects.
- * Failures show an error toast, and successes call `onSuccess`.
+ * Failures show an error toast, and successes call `onSuccess`. `pending`
+ * follows the mutation atom, so hooks that share one atom share it too.
  */
 export function useShowMutation<Arg, A, E>(
   atom: Atom.AtomResultFn<Arg, A, E>,
   onSuccess?: (value: A, arg: Arg) => void,
 ) {
-  const [result, run] = useAtom(atom, { mode: "promiseExit" })
-  const mutate = async (arg: Arg) => {
-    const exit = await run(arg)
-    if (Exit.isSuccess(exit)) {
-      onSuccess?.(exit.value, arg)
-    } else {
-      toast.error(causeMessage(exit.cause))
-    }
-    return exit
-  }
+  const result = useAtomValue(atom)
+  const reporting = useMemo(() => reportingMutationAtom(atom), [atom])
+  const run = useAtomSet(reporting, { mode: "promiseExit" })
+  const mutate = (arg: Arg) => run({ arg, onSuccess })
   return { pending: result.waiting, mutate }
 }

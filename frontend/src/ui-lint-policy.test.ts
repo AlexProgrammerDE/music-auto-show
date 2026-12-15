@@ -2,7 +2,9 @@ import { describe, expect, it } from "bun:test"
 /// <reference types="node" />
 import { readdirSync, readFileSync } from "node:fs"
 
-import { Record, Schema } from "effect"
+import { Effect, Record, Schema } from "effect"
+
+import { effectTest } from "@/tests/effect-test"
 
 import oxlintConfigSource from "../.oxlintrc.json?raw"
 
@@ -42,8 +44,14 @@ const OxlintConfig = Schema.Struct({
 })
 
 // The config is JSONC. Its comments always sit on their own lines.
-const config = Schema.decodeSync(Schema.fromJsonString(OxlintConfig))(
+const policy = Schema.decodeEffect(Schema.fromJsonString(OxlintConfig))(
   oxlintConfigSource.replaceAll(/^\s*\/\/.*$/gmu, ""),
+).pipe(
+  Effect.map((config) => {
+    const [, restyle] = config.rules["shadcn/no-restyle"]
+    const [, arbitraryValues] = config.rules["shadcn/no-arbitrary-values"]
+    return { restyle, arbitraryValues, contracts: restyle.contracts ?? [], config }
+  }),
 )
 
 // The shadcn rules cannot see classes inside CSS @apply, so count those separately.
@@ -88,39 +96,52 @@ const stylesheets = readdirSync(sourceDirectory, { recursive: true, encoding: "u
 
 const nonLayout = (allow: readonly string[] = []) => allow.filter((entry) => entry !== "layout")
 
-const [, restyle] = config.rules["shadcn/no-restyle"]
-const [, arbitraryValues] = config.rules["shadcn/no-arbitrary-values"]
-const contracts = restyle.contracts ?? []
-
 describe("UI lint policy", () => {
-  it("does not add no-restyle contract allowances", () => {
-    const total = contracts.flatMap((contract) => nonLayout(contract.allow)).length
-    expect(total).toBeLessThanOrEqual(BASELINE.contractAllowances)
-  })
+  effectTest("does not add no-restyle contract allowances", () =>
+    Effect.gen(function* () {
+      const { contracts } = yield* policy
+      const total = contracts.flatMap((contract) => nonLayout(contract.allow)).length
+      expect(total).toBeLessThanOrEqual(BASELINE.contractAllowances)
+    }),
+  )
 
-  it("does not add no-arbitrary-values allowances", () => {
-    expect(nonLayout(arbitraryValues.allow).length).toBeLessThanOrEqual(
-      BASELINE.arbitraryValueAllowances,
-    )
-  })
+  effectTest("does not add no-arbitrary-values allowances", () =>
+    Effect.gen(function* () {
+      const { arbitraryValues } = yield* policy
+      expect(nonLayout(arbitraryValues.allow).length).toBeLessThanOrEqual(
+        BASELINE.arbitraryValueAllowances,
+      )
+    }),
+  )
 
-  it("does not add per-file shadcn overrides", () => {
-    const files = config.overrides
-      .filter((override) => Record.keys(override.rules).some((rule) => rule.startsWith("shadcn/")))
-      .flatMap((override) => override.files)
-    expect(files.length).toBeLessThanOrEqual(BASELINE.shadcnOverrideFiles)
-  })
+  effectTest("does not add per-file shadcn overrides", () =>
+    Effect.gen(function* () {
+      const { config } = yield* policy
+      const files = config.overrides
+        .filter((override) =>
+          Record.keys(override.rules).some((rule) => rule.startsWith("shadcn/")),
+        )
+        .flatMap((override) => override.files)
+      expect(files.length).toBeLessThanOrEqual(BASELINE.shadcnOverrideFiles)
+    }),
+  )
 
-  it("denies arbitrary variants and important modifiers by default", () => {
-    expect(restyle.deny).toStrictEqual(REQUIRED_DENY)
-  })
+  effectTest("denies arbitrary variants and important modifiers by default", () =>
+    Effect.gen(function* () {
+      const { restyle } = yield* policy
+      expect(restyle.deny).toStrictEqual(REQUIRED_DENY)
+    }),
+  )
 
-  it("keeps the deny list on every contract", () => {
-    const weakened = contracts
-      .filter((contract) => contract.deny !== undefined)
-      .map((contract) => contract.pattern)
-    expect(weakened).toStrictEqual([])
-  })
+  effectTest("keeps the deny list on every contract", () =>
+    Effect.gen(function* () {
+      const { contracts } = yield* policy
+      const weakened = contracts
+        .filter((contract) => contract.deny !== undefined)
+        .map((contract) => contract.pattern)
+      expect(weakened).toStrictEqual([])
+    }),
+  )
 
   it("does not add arbitrary values or palette colors inside @apply", () => {
     const counts = measureApplyExceptions(stylesheets)

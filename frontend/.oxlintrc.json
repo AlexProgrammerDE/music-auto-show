@@ -452,7 +452,66 @@
     // Keep this off. The rule protects published libraries whose users would inherit unstable Effect
     // modules. This repository is an application that pins its Effect version, so effect/http,
     // platform services and atoms are fine to use.
-    "effecttsgo/unstable-api-usage": "off"
+    "effecttsgo/unstable-api-usage": "off",
+    // Run Effects only at runtime boundaries. Mark each boundary with a line exception.
+    "eslint/no-restricted-properties": [
+      "error",
+      {
+        "object": "Effect",
+        "property": "runPromise",
+        "message": "Compose effects and run once at the runtime boundary."
+      },
+      {
+        "object": "Effect",
+        "property": "runPromiseExit",
+        "message": "Keep runtime execution at the application boundary."
+      },
+      {
+        "object": "Effect",
+        "property": "runPromiseWith",
+        "message": "Keep runtime execution at the application boundary."
+      },
+      {
+        "object": "Effect",
+        "property": "runSync",
+        "message": "Keep runtime execution at the application boundary."
+      },
+      {
+        "object": "Effect",
+        "property": "runFork",
+        "message": "Keep runtime execution at the application boundary."
+      },
+      {
+        "object": "Effect",
+        "property": "runSyncExit",
+        "message": "Keep runtime execution at the application boundary."
+      },
+      {
+        "object": "Effect",
+        "property": "runCallback",
+        "message": "Keep runtime execution at the application boundary."
+      },
+      {
+        "object": "Effect",
+        "property": "runForkWith"
+      },
+      {
+        "object": "Effect",
+        "property": "runSyncWith"
+      },
+      {
+        "object": "Effect",
+        "property": "runPromiseExitWith"
+      },
+      {
+        "object": "Effect",
+        "property": "runSyncExitWith"
+      },
+      {
+        "object": "Effect",
+        "property": "runCallbackWith"
+      }
+    ]
   },
   "extends": [
     "./node_modules/@effect/tsgo/oxlint-presets/strict.json",
@@ -518,22 +577,6 @@
       "files": ["src/routes/**"],
       "rules": {
         "react/only-export-components": "off"
-      }
-    },
-    {
-      "files": ["**/*.test.ts", "**/*.test.tsx"],
-      "rules": {
-        // Each test runs its own Effect program, so providing layers there is an entry point.
-        "effecttsgo/strict-effect-provide": "off",
-        // Test doubles build plain Promises to mirror Promise-based APIs.
-        "effecttsgo/new-promise": "off"
-      }
-    },
-    {
-      // Tests and config files run outside Effect, so sync Schema calls are fine there.
-      "files": ["**/*.test.ts", "**/*.test.tsx", "*.config.ts"],
-      "rules": {
-        "effecttsgo/schema-sync": "off"
       }
     }
   ]

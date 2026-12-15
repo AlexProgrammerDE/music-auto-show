@@ -37,6 +37,15 @@ type Services<RS, ES> = Effect.Effect<Context.Context<RS>, ES>
 const testServices = Layer.mergeAll(TestConsole.layer, TestClock.layer())
 const noServices: Services<never, never> = Effect.succeed(Context.empty())
 
+/**
+ * Runs an Effect for Bun. Bun's test hooks and test bodies take a Promise, so the
+ * helper runs every test Effect here.
+ */
+function runExit<A, E>(effect: Effect.Effect<A, E>, options?: { readonly signal?: AbortSignal }) {
+  // oxlint-disable-next-line eslint/no-restricted-properties -- Bun test bodies and hooks are not Effect-aware and must return a Promise.
+  return Effect.runPromiseExit(effect, options)
+}
+
 // Throw the original error when there is one, so Bun prints its message and stack.
 function toError(cause: Cause.Cause<unknown>): Error {
   const error = Cause.squash(cause)
@@ -60,7 +69,7 @@ async function run<A, E, RS, ES, ROut, LE, T extends boolean>(
     return yield* Effect.suspend(self).pipe(Effect.provideContext(Context.merge(shared, local)))
   }).pipe(Effect.scoped)
   const controller = new AbortController()
-  const exit = Effect.runPromiseExit(
+  const exit = runExit(
     // The body type only allows services that the scope, the shared layer and the test layers provide.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion, effecttsgo/unsafe-effect-type-assertion -- TypeScript cannot reduce the excluded generic services to never.
     program as Effect.Effect<A, E | ES | LE>,
@@ -135,9 +144,12 @@ export function effectDescribe<RS, E>(
     const scope = Scope.makeUnsafe()
     let services: Services<RS, E> = Effect.die(new Error(`The layer of "${name}" is not built.`))
     beforeAll(async () => {
-      services = await layer.pipe(Layer.buildWithScope(scope), Effect.runPromiseExit)
+      services = await runExit(layer.pipe(Layer.buildWithScope(scope)))
     })
-    afterAll(() => Effect.runPromise(Scope.close(scope, Exit.void)))
+    afterAll(async () => {
+      const exit = await runExit(Scope.close(scope, Exit.void))
+      if (Exit.isFailure(exit)) throw toError(exit.cause)
+    })
     body(make(Effect.suspend(() => services)))
   })
 }
