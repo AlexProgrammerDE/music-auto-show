@@ -1,6 +1,4 @@
 import { describe, expect, it } from "bun:test"
-/// <reference types="node" />
-import { readdirSync, readFileSync } from "node:fs"
 
 import { Effect, Record, Schema } from "effect"
 
@@ -89,10 +87,18 @@ function measureApplyExceptions(css: string) {
 
 // Vitest turns CSS imports into empty strings, so read the stylesheets from disk.
 const sourceDirectory = new URL(".", import.meta.url)
-const stylesheets = readdirSync(sourceDirectory, { recursive: true, encoding: "utf8" })
-  .filter((file) => file.endsWith(".css"))
-  .map((file) => readFileSync(new URL(file, sourceDirectory), "utf8"))
-  .join("\n")
+const stylesheets = Effect.promise(() =>
+  Array.fromAsync(new Bun.Glob("**/*.css").scan({ cwd: sourceDirectory.pathname })),
+).pipe(
+  Effect.flatMap((files) =>
+    Effect.forEach(
+      files,
+      (file) => Effect.promise(() => Bun.file(new URL(file, sourceDirectory)).text()),
+      { concurrency: "unbounded" },
+    ),
+  ),
+  Effect.map((sources) => sources.join("\n")),
+)
 
 const nonLayout = (allow: readonly string[] = []) => allow.filter((entry) => entry !== "layout")
 
@@ -143,11 +149,15 @@ describe("UI lint policy", () => {
     }),
   )
 
-  it("does not add arbitrary values or palette colors inside @apply", () => {
-    const counts = measureApplyExceptions(stylesheets)
-    expect(counts.applyArbitraryValues).toBeLessThanOrEqual(BASELINE.applyArbitraryValues)
-    expect(counts.applyPaletteColors).toBeLessThanOrEqual(BASELINE.applyPaletteColors)
-  })
+  effectTest("does not add arbitrary values or palette colors inside @apply", () =>
+    Effect.gen(function* () {
+      const sources = yield* stylesheets
+      expect(sources).not.toBe("")
+      const counts = measureApplyExceptions(sources)
+      expect(counts.applyArbitraryValues).toBeLessThanOrEqual(BASELINE.applyArbitraryValues)
+      expect(counts.applyPaletteColors).toBeLessThanOrEqual(BASELINE.applyPaletteColors)
+    }),
+  )
 
   it("counts arbitrary values and palette colors inside @apply", () => {
     const clean = ".a { @apply bg-background text-foreground md:min-w-80; }"

@@ -1,8 +1,6 @@
 import { afterAll, expect, mock } from "bun:test"
-/// <reference types="node" />
-import { once } from "node:events"
 
-import { Effect, Exit, Fiber, Latch } from "effect"
+import { Effect, Exit, Fiber, Latch, Stream } from "effect"
 
 import { effectTest } from "@/tests/effect-test"
 
@@ -61,22 +59,41 @@ effectTest("missing payloads and transport failures retain the operation name", 
   }),
 )
 
+const aborted = (signal: AbortSignal) =>
+  Effect.callback<undefined>((resume) => {
+    if (signal.aborted) {
+      resume(Effect.undefined)
+      return
+    }
+    signal.addEventListener(
+      "abort",
+      () => {
+        resume(Effect.undefined)
+      },
+      { once: true },
+    )
+  })
+
 effectTest("interrupting a snapshot read aborts the transport before closing its iterator", () =>
   Effect.gen(function* () {
     const started = yield* Latch.make()
     const closed = mock<(aborted: boolean) => void>()
-    watchSnapshots.mockImplementationOnce((_, { signal }) => ({
-      async *[Symbol.asyncIterator]() {
-        try {
-          yield {}
-          yield { snapshot: { name: "live" } }
-          started.openUnsafe()
-          await once(signal, "abort")
-        } finally {
-          closed(signal.aborted)
-        }
-      },
-    }))
+    // The transport returns an async iterable. It sends two messages, then waits for the abort.
+    watchSnapshots.mockImplementationOnce((_, { signal }) =>
+      Stream.make({}, { snapshot: { name: "live" } }).pipe(
+        Stream.concat(
+          Stream.fromEffectDrain(
+            Effect.sync(() => started.openUnsafe()).pipe(Effect.andThen(aborted(signal))),
+          ),
+        ),
+        Stream.ensuring(
+          Effect.sync(() => {
+            closed(signal.aborted)
+          }),
+        ),
+        Stream.toAsyncIterable,
+      ),
+    )
     const receive = mock<(snapshot: unknown) => void>()
     const fiber = yield* Effect.forkChild(liveApi.watchSnapshots(receive))
     yield* started.await

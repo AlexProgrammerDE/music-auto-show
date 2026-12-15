@@ -1,11 +1,5 @@
 {
-  "src/hooks/use-snapshot-stream.test.ts#async-function": 1,
-  "src/lib/show-api.test.ts#async-function": 1,
-  "src/lib/show-atoms.test.ts#async-function": 7,
-  "src/lib/show-atoms.test.ts#global-date": 2,
   "src/tests/effect-test.test.ts#async-function": 4,
   "src/tests/effect-test.test.ts#node-builtin-import": 1,
-  "src/tests/effect-test.ts#async-function": 4,
-  "src/tests/wait-for.ts#async-function": 1,
-  "src/ui-lint-policy.test.ts#node-builtin-import": 1
+  "src/tests/effect-test.ts#async-function": 4
 }
