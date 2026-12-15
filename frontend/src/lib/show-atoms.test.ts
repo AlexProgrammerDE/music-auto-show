@@ -20,8 +20,15 @@ class ShowApi extends Context.Service<ShowApi, typeof api>()(
   "frontend/lib/show-atoms.test/ShowApi",
 ) {}
 await mock.module("@/lib/show-api", () => ({ ShowApi, showApiLayer: Layer.succeed(ShowApi)(api) }))
-const { configAtom, controlShowAtom, loadAtoms, newFixtureIdAtom, snapshotAtom, updateConfigAtom } =
-  await import("@/lib/show-atoms")
+const {
+  importGrandMa2FixtureAtom,
+  configAtom,
+  controlShowAtom,
+  loadAtoms,
+  newFixtureIdAtom,
+  snapshotAtom,
+  updateConfigAtom,
+} = await import("@/lib/show-atoms")
 
 const registries: AtomRegistry.AtomRegistry[] = []
 
@@ -230,3 +237,23 @@ describe("newFixtureIdAtom", () => {
     }),
   )
 })
+
+effectTest("reports an unreadable fixture before calling the show API", () =>
+  Effect.gen(function* () {
+    const registry = makeRegistry()
+    const file = new File([], "broken.xml")
+    const unreadable = new Response("spent")
+    yield* Effect.tryPromise({
+      try: () => unreadable.text(),
+      catch: (cause) => new Cause.UnknownError(cause, "Preparing spent body"),
+    })
+    registry.mount(importGrandMa2FixtureAtom)
+    file.arrayBuffer = () => unreadable.arrayBuffer()
+    registry.set(importGrandMa2FixtureAtom, file)
+    const error = yield* AtomRegistry.getResult(registry, importGrandMa2FixtureAtom).pipe(
+      Effect.flip,
+    )
+    expect(error).toHaveProperty("_tag", "FixtureReadError")
+    expect(error).toHaveProperty("message", "Could not read the selected fixture file.")
+  }),
+)

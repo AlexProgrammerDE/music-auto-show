@@ -1,4 +1,4 @@
-import { Cause, Clock, Effect, Layer, Option, Queue, Schedule } from "effect"
+import { Cause, Clock, Effect, Layer, Option, Queue, Schema, Schedule } from "effect"
 import { SecureRandom } from "effect/crypto"
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity"
 
@@ -190,9 +190,19 @@ export const exportConfigAtom = showRuntime.fn(() =>
   ShowApi.pipe(Effect.flatMap((api) => api.exportConfig)),
 )
 
+// oxlint-disable-next-line unicorn/throw-new-error -- Schema.TaggedError creates the base class.
+class FixtureReadError extends Schema.TaggedError<
+  FixtureReadError,
+  { readonly brand: unique symbol }
+>()("FixtureReadError", { message: Schema.String, cause: Schema.Unknown }) {}
+
 export const importGrandMa2FixtureAtom = showRuntime.fn(
   (file: File) =>
-    Effect.promise(() => file.arrayBuffer()).pipe(
+    Effect.tryPromise({
+      try: () => file.arrayBuffer(),
+      catch: (cause) =>
+        FixtureReadError.make({ message: "Could not read the selected fixture file.", cause }),
+    }).pipe(
       Effect.flatMap((buffer) =>
         ShowApi.pipe(
           Effect.flatMap((api) => api.importGrandMa2Fixture(file.name, new Uint8Array(buffer))),

@@ -32,6 +32,9 @@
     "effecttsgo"
   ],
   "rules": {
+    "unicorn/no-useless-switch-case": "error",
+    "effect-native/require-disable-reason": "error",
+    "effect-native/no-fallible-promise": "error",
     // Disabled or configured rules.
     "eslint/no-duplicate-imports": ["error", { "allowSeparateTypeImports": true }],
     "eslint/no-implicit-coercion": ["error", { "allow": ["!!"] }],

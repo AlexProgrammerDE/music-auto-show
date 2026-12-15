@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
 
-import { Effect, Record, Schema } from "effect"
+import { Cause, Effect, Record, Schema } from "effect"
 
 import { effectTest } from "@/tests/effect-test"
 
@@ -93,7 +93,11 @@ const stylesheets = Effect.promise(() =>
   Effect.flatMap((files) =>
     Effect.forEach(
       files,
-      (file) => Effect.promise(() => Bun.file(new URL(file, sourceDirectory)).text()),
+      (file) =>
+        Effect.tryPromise({
+          try: () => Bun.file(new URL(file, sourceDirectory)).text(),
+          catch: (cause) => new Cause.UnknownError(cause, "Failed to read text in test"),
+        }),
       { concurrency: "unbounded" },
     ),
   ),

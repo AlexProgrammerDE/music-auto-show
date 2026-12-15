@@ -10,7 +10,13 @@ const Report = Schema.Struct({
   diagnostics: Schema.Array(Schema.Struct({ code: Schema.String })),
 })
 
-const violations = `export const label = (name: string) => {
+const violations = `export const body = Effect.promise(() => response.json());
+export const safe = Effect.tryPromise(() => response.text());
+// oxlint-disable-next-line effect-native/no-throw
+export function missingReason() { throw new Error(); }
+// oxlint-disable-next-line effect-native/no-throw -- Framework callback
+export function documented() { throw new Error(); }
+export const label = (name: string) => {
   if (name === "") throw new Error("empty name")
   try {
     return name.trim()
@@ -48,16 +54,18 @@ const lint = (source: string) =>
   })
 
 effectTest(
-  "the Effect config reports throw, try and Promise chains",
+  "the Effect config checks control flow, body reads and exception reasons",
   () =>
     Effect.gen(function* () {
       const codes = yield* lint(violations)
       expect(codes).toStrictEqual([
+        "effect-native(no-fallible-promise)",
         "effect-native(no-promise-chain)",
         "effect-native(no-promise-chain)",
         "effect-native(no-promise-chain)",
         "effect-native(no-throw)",
         "effect-native(no-try)",
+        "effect-native(require-disable-reason)",
       ])
     }),
   { layer: BunServices.layer },
