@@ -539,6 +539,11 @@
   },
   "overrides": [
     {
+      // Tests follow the Effect rules of the Effect lint pass, which reports Node built-ins.
+      "files": ["**/*.test.ts", "**/*.test.tsx", "src/tests/**"],
+      "rules": { "effecttsgo/node-builtin-import": "error" }
+    },
+    {
       "files": ["**/*.{ts,tsx,mts,cts}"],
       "rules": {
         "eslint/no-undef": "off"

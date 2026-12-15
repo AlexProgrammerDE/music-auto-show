@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, onTestFinished, test } from "bun:test"
 
-import { Cause, Context, Effect, Exit, Layer, Scope } from "effect"
+import { Cause, Context, Effect, Exit, Fiber, Layer, Ref, Scope } from "effect"
 import { TestClock, TestConsole } from "effect/testing"
 
 type TestServices = TestClock.TestClock | TestConsole.TestConsole
@@ -37,15 +37,6 @@ type Services<RS, ES> = Effect.Effect<Context.Context<RS>, ES>
 const testServices = Layer.mergeAll(TestConsole.layer, TestClock.layer())
 const noServices: Services<never, never> = Effect.succeed(Context.empty())
 
-/**
- * Runs an Effect for Bun. Bun's test hooks and test bodies take a Promise, so the
- * helper runs every test Effect here.
- */
-function runExit<A, E>(effect: Effect.Effect<A, E>, options?: { readonly signal?: AbortSignal }) {
-  // oxlint-disable-next-line eslint/no-restricted-properties -- Bun test bodies and hooks are not Effect-aware and must return a Promise.
-  return Effect.runPromiseExit(effect, options)
-}
-
 // Throw the original error when there is one, so Bun prints its message and stack.
 function toError(cause: Cause.Cause<unknown>): Error {
   const error = Cause.squash(cause)
@@ -53,7 +44,16 @@ function toError(cause: Cause.Cause<unknown>): Error {
   return new Error(Cause.pretty(cause), { cause })
 }
 
-async function run<A, E, RS, ES, ROut, LE, T extends boolean>(
+/**
+ * Runs `effect` as a promise. Bun awaits the promises of test bodies and hooks, so every
+ * Effect test and shared layer leaves Effect here. A failure rejects with the original error.
+ */
+function toPromise<A, E>(effect: Effect.Effect<A, E>): Promise<A> {
+  // oxlint-disable-next-line eslint/no-restricted-properties -- bun:test awaits a Promise from each test body and hook. This is the one place where Effect tests run.
+  return Effect.runPromise(effect)
+}
+
+function run<A, E, RS, ES, ROut, LE, T extends boolean>(
   services: Services<RS, ES>,
   self: () => Effect.Effect<A, E, Requirements<RS, ROut, T>>,
   options: EffectTestOptions<ROut, LE, RS, T>,
@@ -68,21 +68,29 @@ async function run<A, E, RS, ES, ROut, LE, T extends boolean>(
     // A per-test layer replaces a shared service with the same key.
     return yield* Effect.suspend(self).pipe(Effect.provideContext(Context.merge(shared, local)))
   }).pipe(Effect.scoped)
-  const controller = new AbortController()
-  const exit = runExit(
-    // The body type only allows services that the scope, the shared layer and the test layers provide.
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, effecttsgo/unsafe-effect-type-assertion -- TypeScript cannot reduce the excluded generic services to never.
-    program as Effect.Effect<A, E | ES | LE>,
-    { signal: controller.signal },
+  return toPromise(
+    Effect.gen(function* () {
+      const fiber = yield* Effect.forkDetach(
+        // The body type only allows services that the scope, the shared layer and the test layers provide.
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion, effecttsgo/unsafe-effect-type-assertion -- TypeScript cannot reduce the excluded generic services to never.
+        program as Effect.Effect<A, E | ES | LE>,
+        { startImmediately: true },
+      )
+      const ended = yield* Ref.make(false)
+      // Bun stops waiting for a test that timed out. Interrupt it and wait for its finalizers.
+      yield* Effect.sync(() => {
+        onTestFinished(() =>
+          toPromise(ended.pipe(Ref.set(true), Effect.andThen(fiber.pipe(Fiber.interrupt)))),
+        )
+      })
+      const exit = yield* Fiber.await(fiber)
+      // After a timeout Bun already failed the test, so the interruption is not reported again.
+      const timedOut = yield* Ref.get(ended)
+      return yield* Exit.isFailure(exit) && !timedOut
+        ? exit.cause.pipe(toError, Effect.die)
+        : Effect.void
+    }),
   )
-  // Bun stops waiting for a test that timed out. Interrupt it and wait for its finalizers.
-  onTestFinished(async () => {
-    controller.abort()
-    await exit
-  })
-  const result = await exit
-  // After a timeout Bun already failed the test, so the interruption is not reported again.
-  if (Exit.isFailure(result) && !controller.signal.aborted) throw toError(result.cause)
 }
 
 /** Runs an Effect test body in a scope. Bun's timeout or the test end interrupts it. */
@@ -143,13 +151,20 @@ export function effectDescribe<RS, E>(
   describe(name, () => {
     const scope = Scope.makeUnsafe()
     let services: Services<RS, E> = Effect.die(new Error(`The layer of "${name}" is not built.`))
-    beforeAll(async () => {
-      services = await runExit(layer.pipe(Layer.buildWithScope(scope)))
-    })
-    afterAll(async () => {
-      const exit = await runExit(Scope.close(scope, Exit.void))
-      if (Exit.isFailure(exit)) throw toError(exit.cause)
-    })
+    beforeAll(() =>
+      toPromise(
+        layer.pipe(
+          Layer.buildWithScope(scope),
+          Effect.exit,
+          Effect.tap((exit) =>
+            Effect.sync(() => {
+              services = exit
+            }),
+          ),
+        ),
+      ),
+    )
+    afterAll(() => toPromise(Scope.close(scope, Exit.void)))
     body(make(Effect.suspend(() => services)))
   })
 }
