@@ -121,6 +121,8 @@ The Vite build is embedded with `rust-embed`. The SPA and gRPC-Web API must cont
 
 Run `bun run prepare` when local Effect source is needed. It clones the reference checkout into `.repos/effect`, which is ignored and must not be committed.
 
+`bun run --cwd frontend lint:effect` runs the type-aware Effect pass with `frontend/.oxlint-effect.json`. It must report zero findings, including warnings. `bun run --cwd frontend lint` runs it too.
+
 ## React conventions
 
 - Keep page structure, headings, navigation, labels, and independent content mounted while data loads.
