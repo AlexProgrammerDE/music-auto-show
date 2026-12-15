@@ -1,4 +1,5 @@
-import { Cause, Clock, Crypto, Effect, Layer, Option, Queue, Schedule } from "effect"
+import { Cause, Clock, Effect, Layer, Option, Queue, Schedule } from "effect"
+import { SecureRandom } from "effect/crypto"
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity"
 
 import type {
@@ -7,7 +8,6 @@ import type {
   ShowConfig,
   ShowSnapshot,
 } from "@/gen/music_auto_show/v1/music_auto_show_pb"
-import { browserCryptoLayer } from "@/lib/browser-crypto"
 import { ShowApi, showApiLayer } from "@/lib/show-api"
 import { reconnectSnapshotStream } from "@/lib/snapshot-stream"
 
@@ -18,7 +18,7 @@ const showKeys = {
   grandMa2FixtureTypes: "show/grandma2-fixture-types",
 } as const
 
-const showRuntime = Atom.runtime(showApiLayer.pipe(Layer.merge(browserCryptoLayer)))
+const showRuntime = Atom.runtime(showApiLayer.pipe(Layer.merge(SecureRandom.layerWebCrypto)))
 
 // Each fetch retries twice, after 1 and 2 seconds.
 const fetchRetry = { times: 2, schedule: Schedule.exponential("1 second") }
@@ -30,7 +30,7 @@ const cacheTime = "5 minutes"
 
 type ResultAtom<A, E> = Atom.Atom<AsyncResult.AsyncResult<A, E>>
 
-function fetchAtom<A, E>(effect: Effect.Effect<A, E, ShowApi | Crypto.Crypto>) {
+function fetchAtom<A, E>(effect: Effect.Effect<A, E, ShowApi | SecureRandom.SecureRandom>) {
   return showRuntime.atom(Effect.retry(effect, fetchRetry))
 }
 
@@ -205,7 +205,7 @@ export const importGrandMa2FixtureAtom = showRuntime.fn(
 
 /** Generates the ID of a new fixture. */
 export const newFixtureIdAtom = showRuntime.fn(() =>
-  Crypto.Crypto.pipe(Effect.flatMap((crypto) => crypto.randomUUIDv4)),
+  SecureRandom.SecureRandom.pipe(Effect.flatMap((random) => random.uuidV4())),
 )
 
 function bluetoothMutation<Arg, E>(
