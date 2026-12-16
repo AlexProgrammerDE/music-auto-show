@@ -4,16 +4,20 @@ import { AtomRegistry } from "effect/reactivity"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 
-import "./index.css"
 import { ThemeProvider } from "@/components/theme-provider.tsx"
+
+import "./index.css"
 import { Toaster } from "@/components/ui/sonner.tsx"
 import { TooltipProvider } from "@/components/ui/tooltip.tsx"
 
+import { recoverPreload } from "./preload-recovery"
 import { routeTree } from "./routeTree.gen"
 
-globalThis.addEventListener("vite:preloadError", () => {
-  globalThis.location.reload()
-})
+if (typeof window !== "undefined" && import.meta.env.PROD) {
+  globalThis.addEventListener("vite:preloadError", (event) => {
+    recoverPreload({ event, browser: globalThis, now: performance.timeOrigin + event.timeStamp })
+  })
+}
 
 // Route loaders and components share this registry, so loaded atoms stay cached for rendering.
 const registry = AtomRegistry.make({ scheduleTask, defaultIdleTTL: 400 })
