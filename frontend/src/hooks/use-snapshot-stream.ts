@@ -12,7 +12,6 @@ export const liveFrameStreamAtom = Atom.make(
   Effect.sync(resetLiveFrameStore).pipe(
     Effect.andThen(ShowApi),
     Effect.flatMap((api) => reconnectSnapshotStream(api.watchLiveFrames(publishLiveFrame))),
-    Effect.ignoreCause,
     Effect.provideService(ShowApi, liveApi),
   ),
 ).pipe(Atom.withLabel("live-frame-stream"))

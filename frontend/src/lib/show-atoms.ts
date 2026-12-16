@@ -97,7 +97,6 @@ export const snapshotAtom = showRuntime
         Effect.onError((cause) =>
           Cause.hasInterruptsOnly(cause) ? Effect.void : Effect.sync(requestRefetch),
         ),
-        Effect.ignoreCause,
         Effect.forkScoped,
       )
       return yield* fetchSnapshot
