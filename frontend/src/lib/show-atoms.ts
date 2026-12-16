@@ -88,7 +88,7 @@ export const snapshotAtom = showRuntime
             publish(snapshot)
           }),
         ),
-        Effect.ignore,
+        Effect.catch(() => Effect.logDebug("Show refresh failed")),
         Effect.forever,
         Effect.forkScoped,
       )

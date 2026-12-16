@@ -142,7 +142,9 @@ function watch<Response>(
         controller.abort()
         if (iterator.return) {
           const close = iterator.return.bind(iterator)
-          yield* Effect.tryPromise({ try: () => close(), catch: failure }).pipe(Effect.ignore)
+          yield* Effect.tryPromise({ try: () => close(), catch: failure }).pipe(
+            Effect.catch(() => Effect.logDebug("Show stream close failed")),
+          )
         }
       }),
   )

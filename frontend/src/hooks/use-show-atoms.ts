@@ -16,9 +16,18 @@ export function causeMessage(cause: Cause.Cause<unknown>) {
  * gets the failure.
  */
 export function useShowQuery<A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A, E>>): A {
-  const result = useAtomSuspense(atom, { includeFailure: true })
-  if (AsyncResult.isSuccess(result)) return result.value
-  return Option.getOrThrowWith(result.previousSuccess, () => Cause.squash(result.cause)).value
+  const retained = useMemo(
+    () =>
+      atom.pipe(
+        Atom.map((result) =>
+          AsyncResult.isFailure(result) && Option.isSome(result.previousSuccess)
+            ? result.previousSuccess.value
+            : result,
+        ),
+      ),
+    [atom],
+  )
+  return useAtomSuspense(retained).value
 }
 
 type MutationRequest<Arg, A> = {

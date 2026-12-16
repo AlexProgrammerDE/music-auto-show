@@ -32,6 +32,9 @@
     "effecttsgo"
   ],
   "rules": {
+    "unicorn/no-process-exit": "error",
+    "promise/no-multiple-resolved": "error",
+    "promise/no-nesting": "error",
     "unicorn/no-useless-switch-case": "error",
     "effect-native/require-disable-reason": "error",
     "effect-native/no-fallible-promise": "error",
@@ -51,7 +54,7 @@
     "eslint/no-negated-condition": "off",
     "unicorn/no-negated-condition": "off",
     // Duplicates `typescript/require-await`.
-    "eslint/require-await": "off",
+    "eslint/require-await": "error",
     // Conflicts with the `prefer-nullish-coalescing` `ignorePrimitives` setup.
     "typescript/strict-boolean-expressions": "off",
     // Consistent return paths can require explicit undefined.
@@ -77,7 +80,7 @@
         "null": "ignore"
       }
     ],
-    "eslint/no-await-in-loop": "off",
+    "eslint/no-await-in-loop": "error",
     "typescript/ban-ts-comment": [
       "error",
       {
