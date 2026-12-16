@@ -78,8 +78,22 @@ function settable<A, E>(query: ResultAtom<A, E>) {
  */
 export const snapshotAtom = showRuntime
   .atom((get) => {
+    // The server timestamps snapshots and resets the sequence on restart.
+    // A fetch can finish after the stream has already published a newer frame.
+    let latest: ShowSnapshot | undefined
+    const accept = (snapshot: ShowSnapshot) => {
+      if (
+        latest !== undefined &&
+        (snapshot.capturedAtUnixMs < latest.capturedAtUnixMs ||
+          (snapshot.capturedAtUnixMs === latest.capturedAtUnixMs &&
+            snapshot.sequence < latest.sequence))
+      )
+        return latest
+      latest = snapshot
+      return snapshot
+    }
     const publish = (snapshot: ShowSnapshot) => {
-      get.setSelf(AsyncResult.success(snapshot))
+      if (accept(snapshot) === snapshot) get.setSelf(AsyncResult.success(snapshot))
     }
     return Effect.gen(function* () {
       const api = yield* ShowApi
@@ -117,7 +131,12 @@ export const snapshotAtom = showRuntime
         ),
         Effect.forkScoped,
       )
-      return yield* fetchSnapshot
+      return yield* fetchSnapshot.pipe(
+        Effect.map(accept),
+        Effect.catch((error) =>
+          latest === undefined ? Effect.fail(error) : Effect.succeed(latest),
+        ),
+      )
     })
   })
   .pipe(Atom.keepAlive)

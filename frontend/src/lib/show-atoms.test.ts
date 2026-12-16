@@ -1,7 +1,16 @@
 import { afterEach, describe, expect, mock, setSystemTime } from "bun:test"
 
 import { create, fromBinary } from "@bufbuild/protobuf"
-import { Cause, Clock, Context, Effect, Layer, Option, Record as EffectRecord } from "effect"
+import {
+  Cause,
+  Clock,
+  Context,
+  Deferred,
+  Effect,
+  Layer,
+  Option,
+  Record as EffectRecord,
+} from "effect"
 import { AsyncResult, AtomRegistry } from "effect/reactivity"
 
 import {
@@ -53,8 +62,8 @@ function counted<A>(value: () => A) {
   return { calls, effect }
 }
 
-function snapshot(sequence: bigint) {
-  return create(ShowSnapshotSchema, { sequence })
+function snapshot(sequence: bigint, capturedAtUnixMs = 0n) {
+  return create(ShowSnapshotSchema, { sequence, capturedAtUnixMs })
 }
 
 function config(name: string) {
@@ -66,6 +75,28 @@ function successValue<A, E>(result: AsyncResult.AsyncResult<A, E>) {
 }
 
 describe("snapshotAtom", () => {
+  effectTest("a delayed fetch cannot replace a newer frame, even after the server restarts", () =>
+    Effect.gen(function* () {
+      const initial = yield* Deferred.make<ShowSnapshot>()
+      const stream = yield* Deferred.make<(frame: ShowSnapshot) => void>()
+      api["getSnapshot"] = Deferred.await(initial)
+      api["watchSnapshots"] = (emit: (frame: ShowSnapshot) => void) =>
+        Deferred.succeed(stream, emit).pipe(Effect.andThen(Effect.never))
+      const registry = makeRegistry()
+      registry.mount(snapshotAtom)
+      const emit = yield* Deferred.await(stream)
+      emit(snapshot(90n, 100n))
+      emit(snapshot(1n, 101n))
+      expect(successValue(registry.get(snapshotAtom))?.sequence).toBe(1n)
+      yield* Deferred.succeed(initial, snapshot(89n, 99n))
+      yield* Effect.yieldNow
+      expect(successValue(registry.get(snapshotAtom))?.sequence).toBe(1n)
+      emit(snapshot(3n, 101n))
+      emit(snapshot(2n, 101n))
+      expect(successValue(registry.get(snapshotAtom))?.sequence).toBe(3n)
+    }),
+  )
+
   effectTest("shows streamed snapshots and stops the stream on dispose", () =>
     Effect.gen(function* () {
       const fetched = counted(() => snapshot(1n))
