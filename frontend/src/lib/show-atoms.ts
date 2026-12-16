@@ -1,4 +1,15 @@
-import { Cause, Clock, DateTime, Effect, Latch, Layer, Option, Schema, Schedule } from "effect"
+import {
+  Cause,
+  Clock,
+  DateTime,
+  Effect,
+  FiberSet,
+  Latch,
+  Layer,
+  Option,
+  Schema,
+  Schedule,
+} from "effect"
 import { SecureRandom } from "effect/crypto"
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity"
 
@@ -21,7 +32,7 @@ const showKeys = {
 const showRuntime = Atom.runtime(showApiLayer.pipe(Layer.merge(SecureRandom.layerWebCrypto)))
 
 export const recordingDateAtom = showRuntime.atom(
-  Effect.map(DateTime.now, DateTime.formatIsoDateUtc),
+  DateTime.now.pipe(Effect.map(DateTime.formatIsoDateUtc)),
 )
 
 // Each fetch retries twice, after 1 and 2 seconds.
@@ -76,8 +87,9 @@ export const snapshotAtom = showRuntime
       // Coalesce invalidations while a fetch is in progress.
       const refetchRequested = yield* Latch.make()
       const fetchSnapshot = Effect.retry(api.getSnapshot, fetchRetry)
+      const submit = yield* FiberSet.makeRuntime()
       const requestRefetch = () => {
-        refetchRequested.openUnsafe()
+        submit(refetchRequested.open)
       }
 
       yield* Effect.acquireRelease(

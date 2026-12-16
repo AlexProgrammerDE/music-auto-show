@@ -81,11 +81,7 @@ effectTest("interrupting a snapshot read aborts the transport before closing its
     // The transport returns an async iterable. It sends two messages, then waits for the abort.
     watchSnapshots.mockImplementationOnce((_, { signal }) =>
       Stream.make({}, { snapshot: { name: "live" } }).pipe(
-        Stream.concat(
-          Stream.fromEffectDrain(
-            Effect.sync(() => started.openUnsafe()).pipe(Effect.andThen(aborted(signal))),
-          ),
-        ),
+        Stream.concat(Stream.fromEffectDrain(started.open.pipe(Effect.andThen(aborted(signal))))),
         Stream.ensuring(
           Effect.sync(() => {
             closed(signal.aborted)
