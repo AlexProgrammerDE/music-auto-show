@@ -3,7 +3,7 @@ import {
   Clock,
   DateTime,
   Effect,
-  FiberSet,
+  Queue,
   Latch,
   Layer,
   Option,
@@ -87,14 +87,14 @@ export const snapshotAtom = showRuntime
       // Coalesce invalidations while a fetch is in progress.
       const refetchRequested = yield* Latch.make()
       const fetchSnapshot = Effect.retry(api.getSnapshot, fetchRetry)
-      const submit = yield* FiberSet.makeRuntime()
-      const requestRefetch = () => {
-        submit(refetchRequested.open)
-      }
-
-      yield* Effect.acquireRelease(
-        Effect.sync(() => reactivity.registerUnsafe([showKeys.snapshot], requestRefetch)),
-        (unregister) => Effect.sync(unregister),
+      // A scoped query subscribes before returning and emits once on startup.
+      // The atom already fetches its initial value, so only forward later invalidations.
+      const changes = yield* reactivity.query([showKeys.snapshot], Effect.void)
+      yield* Queue.take(changes)
+      yield* Queue.take(changes).pipe(
+        Effect.andThen(refetchRequested.open),
+        Effect.forever,
+        Effect.forkScoped,
       )
       // Fetch after each request, or after 2 seconds without one.
       yield* refetchRequested.await.pipe(
