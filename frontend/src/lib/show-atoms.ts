@@ -1,4 +1,4 @@
-import { Cause, Clock, Effect, Latch, Layer, Option, Schema, Schedule } from "effect"
+import { Cause, Clock, DateTime, Effect, Latch, Layer, Option, Schema, Schedule } from "effect"
 import { SecureRandom } from "effect/crypto"
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity"
 
@@ -19,6 +19,10 @@ const showKeys = {
 } as const
 
 const showRuntime = Atom.runtime(showApiLayer.pipe(Layer.merge(SecureRandom.layerWebCrypto)))
+
+export const recordingDateAtom = showRuntime.atom(
+  Effect.map(DateTime.now, DateTime.formatIsoDateUtc),
+)
 
 // Each fetch retries twice, after 1 and 2 seconds.
 const fetchRetry = { times: 2, schedule: Schedule.exponential("1 second") }
