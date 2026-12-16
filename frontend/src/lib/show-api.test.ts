@@ -2,7 +2,7 @@ import { afterAll, expect, mock } from "bun:test"
 
 import { Effect, Exit, Fiber, Latch, Stream } from "effect"
 
-import { effectTest } from "@/tests/effect-test"
+import { effectTest, toPromise } from "@/tests/effect-test"
 
 const getConfig =
   mock<
@@ -109,7 +109,9 @@ effectTest("interrupting a snapshot read aborts the transport before closing its
 effectTest("a failed snapshot read reports the RPC operation", () =>
   Effect.gen(function* () {
     watchSnapshots.mockImplementationOnce(() => ({
-      [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(new Error("offline")) }),
+      [Symbol.asyncIterator]: () => ({
+        next: () => toPromise(Effect.fail(new DOMException("offline", "NetworkError"))),
+      }),
     }))
     const failure = yield* Effect.flip(liveApi.watchSnapshots(mock<() => void>()))
     expect(failure).toMatchObject({

@@ -48,7 +48,7 @@ function toError(cause: Cause.Cause<unknown>): Error {
  * Runs `effect` as a promise. Bun awaits the promises of test bodies and hooks, so every
  * Effect test and shared layer leaves Effect here. A failure rejects with the original error.
  */
-function toPromise<A, E>(effect: Effect.Effect<A, E>): Promise<A> {
+export function toPromise<A, E>(effect: Effect.Effect<A, E>): Promise<A> {
   // oxlint-disable-next-line eslint/no-restricted-properties -- bun:test awaits a Promise from each test body and hook. This is the one place where Effect tests run.
   return Effect.runPromise(effect)
 }

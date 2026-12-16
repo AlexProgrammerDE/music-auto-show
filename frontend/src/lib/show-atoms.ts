@@ -1,4 +1,4 @@
-import { Cause, Clock, Effect, Layer, Option, Queue, Schema, Schedule } from "effect"
+import { Cause, Clock, Effect, Latch, Layer, Option, Schema, Schedule } from "effect"
 import { SecureRandom } from "effect/crypto"
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity"
 
@@ -69,10 +69,11 @@ export const snapshotAtom = showRuntime
     return Effect.gen(function* () {
       const api = yield* ShowApi
       const reactivity = yield* Reactivity.Reactivity
-      const refetchRequests = yield* Queue.sliding<undefined>(1)
+      // Coalesce invalidations while a fetch is in progress.
+      const refetchRequested = yield* Latch.make()
       const fetchSnapshot = Effect.retry(api.getSnapshot, fetchRetry)
       const requestRefetch = () => {
-        Queue.offerUnsafe(refetchRequests, undefined)
+        refetchRequested.openUnsafe()
       }
 
       yield* Effect.acquireRelease(
@@ -80,7 +81,8 @@ export const snapshotAtom = showRuntime
         (unregister) => Effect.sync(unregister),
       )
       // Fetch after each request, or after 2 seconds without one.
-      yield* Queue.take(refetchRequests).pipe(
+      yield* refetchRequested.await.pipe(
+        Effect.andThen(refetchRequested.close),
         Effect.timeoutOption(pollInterval),
         Effect.andThen(fetchSnapshot),
         Effect.tap((snapshot) =>
@@ -95,7 +97,7 @@ export const snapshotAtom = showRuntime
       // The stream reconnects after RPC failures. If it dies, fetch the snapshot at once.
       yield* reconnectSnapshotStream(api.watchSnapshots(publish)).pipe(
         Effect.onError((cause) =>
-          Cause.hasInterruptsOnly(cause) ? Effect.void : Effect.sync(requestRefetch),
+          Cause.hasInterruptsOnly(cause) ? Effect.void : refetchRequested.open,
         ),
         Effect.forkScoped,
       )
