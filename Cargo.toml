@@ -1,6 +1,6 @@
 [package]
 name = "music-auto-show"
-version = "0.1.0"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.88"
 description = "Real-time, audio-reactive DMX lighting controlled through a bundled gRPC-Web SPA"
