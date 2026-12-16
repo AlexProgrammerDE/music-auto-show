@@ -9,7 +9,12 @@ const getConfig =
     (input: object, options: { signal: AbortSignal }) => Promise<{ config?: { name: string } }>
   >()
 const watchSnapshots =
-  mock<(input: object, options: { signal: AbortSignal }) => AsyncIterable<object>>()
+  mock<
+    (
+      input: object,
+      options: { signal: AbortSignal; onHeader: (headers: Headers) => void },
+    ) => AsyncIterable<object>
+  >()
 const connect = await import("@connectrpc/connect")
 await mock.module("@connectrpc/connect", () => ({
   ...connect,
@@ -104,14 +109,18 @@ effectTest("interrupting a snapshot read aborts the transport before closing its
 
 effectTest("a failed snapshot read reports the RPC operation", () =>
   Effect.gen(function* () {
-    watchSnapshots.mockImplementationOnce(() => ({
-      [Symbol.asyncIterator]: () => ({
-        next: () => toPromise(Effect.fail(new DOMException("offline", "NetworkError"))),
-      }),
-    }))
+    watchSnapshots.mockImplementationOnce((_, { onHeader }) => {
+      onHeader(new Headers({ "x-show-reference": "12345" }))
+      return {
+        [Symbol.asyncIterator]: () => ({
+          next: () => toPromise(Effect.fail(new DOMException("offline", "NetworkError"))),
+        }),
+      }
+    })
     const failure = yield* Effect.flip(liveApi.watchSnapshots(mock<() => void>()))
     expect(failure).toMatchObject({
       operation: "WatchSnapshots",
+      showReference: "12345",
       message: "offline",
     })
   }),

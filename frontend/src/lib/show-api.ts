@@ -21,6 +21,7 @@ class RpcFailure extends Schema.TaggedError<RpcFailure, { readonly brand: unique
   "RpcFailure",
   {
     operation: Schema.String,
+    showReference: Schema.optional(Schema.String),
     message: Schema.String,
   },
 ) {}
@@ -81,79 +82,111 @@ const transport = createGrpcWebTransport({
 })
 const client = createClient(MusicAutoShowService, transport)
 
-function rpcFailure(operation: string, cause: unknown) {
+// This opaque reference lasts only for the current server process.
+function showHeaders() {
+  let reference: string | undefined
+  return {
+    onHeader: (headers: Headers) => {
+      const value = headers.get("x-show-reference")
+      if (value && /^[0-9]{1,20}$/u.test(value)) reference = value
+    },
+    reference: () => reference,
+  }
+}
+
+function rpcFailure(operation: string, cause: unknown, showReference?: string) {
   return RpcFailure.make({
     operation,
+    showReference,
     message: cause instanceof Error ? cause.message : String(cause),
   })
 }
 
 function rpc<Response, Value>(
   operation: string,
-  request: (signal: AbortSignal) => Promise<Response>,
+  request: (signal: AbortSignal, onHeader: (headers: Headers) => void) => Promise<Response>,
   select: (response: Response) => Value | undefined,
 ) {
-  return Effect.tryPromise({
-    try: request,
-    catch: (cause) => rpcFailure(operation, cause),
-  }).pipe(
-    Effect.flatMap((response) => {
-      const value = select(response)
-      return value === undefined
-        ? Effect.fail(
-            RpcFailure.make({ operation, message: `${operation} returned an incomplete response` }),
-          )
-        : Effect.succeed(value)
-    }),
-  )
+  return Effect.suspend(() => {
+    const headers = showHeaders()
+    return Effect.tryPromise({
+      try: (signal) => request(signal, headers.onHeader),
+      catch: (cause) => rpcFailure(operation, cause, headers.reference()),
+    }).pipe(
+      Effect.flatMap((response) => {
+        const value = select(response)
+        return value === undefined
+          ? Effect.fail(
+              RpcFailure.make({
+                operation,
+                showReference: headers.reference(),
+                message: `${operation} returned an incomplete response`,
+              }),
+            )
+          : Effect.succeed(value)
+      }),
+    )
+  })
 }
 
 function watch<Response>(
   operation: string,
-  connect: (signal: AbortSignal) => AsyncIterable<Response>,
+  connect: (signal: AbortSignal, onHeader: (headers: Headers) => void) => AsyncIterable<Response>,
   receive: (response: Response) => void,
 ) {
-  const failure = (cause: unknown) => rpcFailure(operation, cause)
-  return Effect.acquireUseRelease(
-    Effect.try({
-      try: () => {
-        const controller = new AbortController()
-        const iterator = connect(controller.signal)[Symbol.asyncIterator]()
-        return { controller, iterator }
-      },
-      catch: failure,
-    }),
-    ({ iterator }) =>
-      Effect.gen(function* () {
-        const read = Effect.tryPromise({ try: () => iterator.next(), catch: failure })
-        for (let next = yield* read; !next.done; next = yield* read) {
-          const { value } = next
-          yield* Effect.try({
-            try: () => {
-              receive(value)
-            },
-            catch: failure,
-          })
-        }
+  return Effect.suspend(() => {
+    const headers = showHeaders()
+    const failure = (cause: unknown) => rpcFailure(operation, cause, headers.reference())
+    return Effect.acquireUseRelease(
+      Effect.try({
+        try: () => {
+          const controller = new AbortController()
+          const iterator = connect(controller.signal, headers.onHeader)[Symbol.asyncIterator]()
+          return { controller, iterator }
+        },
+        catch: failure,
       }),
-    ({ controller, iterator }) =>
-      Effect.gen(function* () {
-        // Abort first so an outstanding read cannot block iterator cleanup.
-        controller.abort()
-        if (iterator.return) {
-          const close = iterator.return.bind(iterator)
-          yield* Effect.tryPromise({ try: () => close(), catch: failure }).pipe(
-            Effect.catch(() => Effect.logDebug("Show stream close failed")),
-          )
-        }
-      }),
-  )
+      ({ iterator }) =>
+        Effect.gen(function* () {
+          const read = Effect.tryPromise({ try: () => iterator.next(), catch: failure })
+          for (let next = yield* read; !next.done; next = yield* read) {
+            const { value } = next
+            yield* Effect.try({
+              try: () => {
+                receive(value)
+              },
+              catch: failure,
+            })
+          }
+        }),
+      ({ controller, iterator }) =>
+        Effect.gen(function* () {
+          // Abort first so an outstanding read cannot block iterator cleanup.
+          controller.abort()
+          if (iterator.return) {
+            const close = iterator.return.bind(iterator)
+            yield* Effect.tryPromise({ try: () => close(), catch: failure }).pipe(
+              Effect.catch((error) =>
+                Effect.logDebug("Show stream close failed", {
+                  operation,
+                  showReference: error.showReference,
+                }),
+              ),
+            )
+          }
+        }),
+    ).pipe(
+      Effect.tapError((error) =>
+        Effect.logDebug("Show stream failed", { operation, showReference: error.showReference }),
+      ),
+    )
+  })
 }
 
 export const liveApi: ShowApiShape = {
   getSnapshot: rpc(
     "GetSnapshot",
-    (signal) => client.getSnapshot({}, { signal }),
+    (signal, onHeader) => client.getSnapshot({}, { signal, onHeader }),
     (response) => response.snapshot,
   ),
   getConfig: rpc(
@@ -261,7 +294,7 @@ export const liveApi: ShowApiShape = {
   watchSnapshots: (onSnapshot) =>
     watch(
       "WatchSnapshots",
-      (signal) => client.watchSnapshots({ intervalMs: 100 }, { signal }),
+      (signal, onHeader) => client.watchSnapshots({ intervalMs: 100 }, { signal, onHeader }),
       ({ snapshot }) => {
         if (snapshot !== undefined) onSnapshot(snapshot)
       },
@@ -269,7 +302,7 @@ export const liveApi: ShowApiShape = {
   watchLiveFrames: (onFrame) =>
     watch(
       "WatchLiveFrames",
-      (signal) => client.watchLiveFrames({ intervalMs: 25 }, { signal }),
+      (signal, onHeader) => client.watchLiveFrames({ intervalMs: 25 }, { signal, onHeader }),
       ({ frame }) => {
         if (frame !== undefined) onFrame(frame)
       },

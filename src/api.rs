@@ -27,12 +27,26 @@ use crate::{
 };
 
 pub struct GrpcApi {
+    show_reference: u64,
     app: Arc<App>,
 }
 
 impl GrpcApi {
     pub fn new(app: Arc<App>) -> Self {
-        Self { app }
+        let show_reference = rand::random::<u64>();
+        tracing::info!(show_reference, "show RPC service started");
+        Self {
+            show_reference,
+            app,
+        }
+    }
+
+    fn show_response<T>(&self, body: T) -> Response<T> {
+        let mut response = Response::new(body);
+        response
+            .metadata_mut()
+            .insert("x-show-reference", self.show_reference.into());
+        response
     }
 }
 
@@ -95,7 +109,7 @@ impl MusicAutoShowService for GrpcApi {
         &self,
         _request: Request<GetSnapshotRequest>,
     ) -> Result<Response<GetSnapshotResponse>, Status> {
-        Ok(Response::new(GetSnapshotResponse {
+        Ok(self.show_response(GetSnapshotResponse {
             snapshot: Some(self.app.snapshot().await),
         }))
     }
@@ -134,7 +148,7 @@ impl MusicAutoShowService for GrpcApi {
                 }
             }
         };
-        Ok(Response::new(Box::pin(stream)))
+        Ok(self.show_response(Box::pin(stream)))
     }
 
     async fn watch_live_frames(
@@ -171,7 +185,7 @@ impl MusicAutoShowService for GrpcApi {
                 }
             }
         };
-        Ok(Response::new(Box::pin(stream)))
+        Ok(self.show_response(Box::pin(stream)))
     }
 
     async fn get_config(
@@ -441,6 +455,10 @@ mod tests {
             .watch_snapshots(Request::new(WatchSnapshotsRequest { interval_ms: 25 }))
             .await
             .expect("snapshot stream should start");
+        assert_eq!(
+            response.metadata().get("x-show-reference").unwrap(),
+            &api.show_reference.to_string()
+        );
         let mut stream = response.into_inner();
 
         let initial = stream

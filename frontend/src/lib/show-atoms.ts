@@ -120,7 +120,12 @@ export const snapshotAtom = showRuntime
             publish(snapshot)
           }),
         ),
-        Effect.catch(() => Effect.logDebug("Show refresh failed")),
+        Effect.catch((error) =>
+          Effect.logDebug("Show refresh failed", {
+            operation: error.operation,
+            showReference: error.showReference,
+          }),
+        ),
         Effect.forever,
         Effect.forkScoped,
       )
