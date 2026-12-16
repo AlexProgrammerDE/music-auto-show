@@ -85,17 +85,15 @@ function measureApplyExceptions(css: string) {
   }
 }
 
-// Vitest turns CSS imports into empty strings, so read the stylesheets from disk.
-const sourceDirectory = new URL(".", import.meta.url)
 const stylesheets = Effect.promise(() =>
-  Array.fromAsync(new Bun.Glob("**/*.css").scan({ cwd: sourceDirectory.pathname })),
+  Array.fromAsync(new Bun.Glob("**/*.css").scan({ cwd: import.meta.dir, absolute: true })),
 ).pipe(
   Effect.flatMap((files) =>
     Effect.forEach(
       files,
       (file) =>
         Effect.tryPromise({
-          try: () => Bun.file(new URL(file, sourceDirectory)).text(),
+          try: () => Bun.file(file).text(),
           catch: (cause) => new Cause.UnknownError(cause, "Failed to read text in test"),
         }),
       { concurrency: "unbounded" },
