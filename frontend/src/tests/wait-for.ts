@@ -7,10 +7,9 @@ class Pending extends Schema.TaggedError<Pending, { readonly brand: unique symbo
 
 /**
  * Retries an assertion every 10 ms until it passes or `timeout` has passed. When time runs
- * out, the test fails with the assertion's last error.
+ * out, the test fails with the last assertion error as its cause.
  */
 export const waitFor = (assertion: () => void, timeout: Duration.Input = Duration.seconds(1)) =>
   Effect.try({ try: assertion, catch: (cause) => Pending.make({ cause }) }).pipe(
     Effect.retry(Schedule.spaced("10 millis").pipe(Schedule.upTo({ duration: timeout }))),
-    Effect.catchTag("Pending", ({ cause }) => Effect.die(cause)),
   )

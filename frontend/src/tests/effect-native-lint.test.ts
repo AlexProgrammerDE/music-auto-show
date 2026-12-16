@@ -25,7 +25,7 @@ export const label = (name: string) => {
   }
 }
 
-export const operators = [Effect.ignore, Effect.orDie, Effect.forkDetach, Result.getOrThrow, Option["getOrThrowWith"], Promise.race, Promise.allSettled, other.ignore]; export const options = [{ throwOnError: true }, { throwOnError: false }, { throw: true }, { "throw": true }, { ["throw"]: true as const }]
+import { Effect as Task } from "effect"; export const operators = [Task.die, Effect["dieSync"], Exit["die"], Cause.die, other.die, Effect.ignore, Effect.orDie, Effect.forkDetach, Result.getOrThrow, Option["getOrThrowWith"], Promise.race, Promise.allSettled, other.ignore]; export const options = [{ throwOnError: true }, { throwOnError: false }, { throw: true }, { "throw": true }, { ["throw"]: true as const }]
 export const allowed = [{ throw: false }, { enabled: true }, { throw: dynamic }]
 export const next = (pending: Promise<string>) => pending.then(label)
 export function recover(p: Promise<string>) { return p.catch(String) }
@@ -62,6 +62,10 @@ effectTest(
       const codes = yield* lint(violations)
       expect(codes).toStrictEqual([
         "effect-native(no-detached-fork)",
+        "effect-native(no-effect-die)",
+        "effect-native(no-effect-die-sync)",
+        "effect-native(no-effect-exit-die)",
+        "effect-native(no-effect-exit-die)",
         "effect-native(no-effect-ignore)",
         "effect-native(no-effect-or-die)",
         "effect-native(no-fallible-promise)",

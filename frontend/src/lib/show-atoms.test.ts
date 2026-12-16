@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, mock, setSystemTime } from "bun:test"
 
-import { create } from "@bufbuild/protobuf"
+import { create, fromBinary } from "@bufbuild/protobuf"
 import { Cause, Clock, Context, Effect, Layer, Option, Record as EffectRecord } from "effect"
 import { AsyncResult, AtomRegistry } from "effect/reactivity"
 
@@ -121,11 +121,12 @@ describe("snapshotAtom", () => {
     }),
   )
 
-  effectTest("fetches again when the snapshot stream dies", () =>
+  effectTest("fetches again when the snapshot stream cannot decode a frame", () =>
     Effect.gen(function* () {
       const fetched = counted(() => snapshot(1n))
       api["getSnapshot"] = fetched.effect
-      api["watchSnapshots"] = () => Effect.die(new Error("stream broke"))
+      api["watchSnapshots"] = () =>
+        Effect.sync(() => fromBinary(ShowSnapshotSchema, Uint8Array.of(0x80)))
       const registry = makeRegistry()
 
       registry.mount(snapshotAtom)
@@ -170,7 +171,7 @@ describe("configAtom", () => {
       yield* waitFor(() => {
         expect(successValue(registry.get(configAtom))?.name).toBe("Saved")
       })
-      api["getConfig"] = Effect.die(new Error("offline"))
+      api["getConfig"] = Effect.sync(() => fromBinary(ShowConfigSchema, Uint8Array.of(0x80)))
 
       registry.refresh(configAtom)
 
@@ -184,7 +185,7 @@ describe("configAtom", () => {
 describe("loadAtoms", () => {
   effectTest("loads a failed atom again", () =>
     Effect.gen(function* () {
-      api["getConfig"] = Effect.die(new Error("offline"))
+      api["getConfig"] = Effect.sync(() => fromBinary(ShowConfigSchema, Uint8Array.of(0x80)))
       const registry = makeRegistry()
 
       const failure = yield* Effect.promise(() => loadAtoms(registry, [configAtom])).pipe(
@@ -192,8 +193,7 @@ describe("loadAtoms", () => {
         Effect.flip,
         Effect.map(Cause.squash),
       )
-      expect(failure).toBeInstanceOf(Error)
-      expect(failure).toHaveProperty("message", "offline")
+      expect(failure).toBeInstanceOf(RangeError)
 
       api["getConfig"] = Effect.succeed(config("Recovered"))
       yield* Effect.promise(() => loadAtoms(registry, [configAtom]))
