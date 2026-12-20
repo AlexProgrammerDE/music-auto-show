@@ -138,4 +138,12 @@ mod tests {
         assert_eq!(ShutdownEvent::Terminate.to_string(), "termination request");
         assert_eq!(ShutdownEvent::Hangup.to_string(), "terminal hangup");
     }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_shutdown_events_have_human_readable_names() {
+        assert_eq!(ShutdownEvent::ConsoleClose.to_string(), "console close");
+        assert_eq!(ShutdownEvent::ConsoleLogoff.to_string(), "console logoff");
+        assert_eq!(ShutdownEvent::SystemShutdown.to_string(), "system shutdown");
+    }
 }
