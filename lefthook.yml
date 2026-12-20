@@ -17,6 +17,10 @@ pre-commit:
     - name: rustfmt
       glob: "*.rs"
       run: cargo fmt --all -- --check
+    - name: whitespace
+      run: git diff --cached --check
+    - name: secrets
+      run: bun scripts/check-staged-secrets.ts
 
 commit-msg:
   commands:
@@ -29,6 +33,14 @@ commit-msg:
         exit 1
 
 pre-push:
+  commands:
+    verify-push:
+      use_stdin: true
+      run: sh .lefthook/push.sh
+
+push-checks:
+  # The pre-push wrapper overrides this default with the actual updated paths.
+  files: git ls-files
   piped: true
   jobs:
     - name: protobuf-format
