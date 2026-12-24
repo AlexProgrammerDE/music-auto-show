@@ -47,7 +47,7 @@
   },
   "devDependencies": {
     "@effect/platform-bun": "4.2.2",
-    "@effect/tsgo": "0.76.2",
+    "@effect/tsgo": "0.80.0",
     "@shadcn/lint": "0.2.5",
     "@tanstack/eslint-plugin-router": "1.163.1",
     "@tanstack/router-plugin": "^1.168.22",
