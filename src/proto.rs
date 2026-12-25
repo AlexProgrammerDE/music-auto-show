@@ -4,7 +4,6 @@
     clippy::clone_on_ref_ptr,
     clippy::default_trait_access,
     clippy::derive_partial_eq_without_eq,
-    clippy::empty_enums,
     clippy::empty_structs_with_brackets,
     clippy::struct_excessive_bools,
     clippy::too_many_lines,
