@@ -13,7 +13,29 @@ permissions:
   contents: read
 
 jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+          no-cache: ${{ startsWith(github.ref, 'refs/tags/') }}
+      - name: Check protobuf and the frontend toolchain
+        run: |
+          bun install --frozen-lockfile
+          bun install --cwd frontend --frozen-lockfile
+          bun run proto:lint
+          bun run proto:generate
+          git diff --exit-code -- frontend/src/gen
+          bun run frontend:check
+
   build:
+    needs: frontend
     strategy:
       fail-fast: false
       matrix:
@@ -64,8 +86,12 @@ jobs:
       - name: Install frontend dependencies
         run: bun install --cwd frontend --frozen-lockfile
 
-      - name: Validate protobuf, frontend, and Rust
-        run: bun run check
+      - name: Generate the client and test this platform
+        run: |
+          bun run proto:generate
+          bun run frontend:test
+          cargo clippy --all-targets --locked -- -D warnings
+          cargo test --all-targets --locked
 
       - name: Build release binary
         run: cargo build --release --locked
