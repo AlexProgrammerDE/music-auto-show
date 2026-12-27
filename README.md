@@ -17,11 +17,12 @@ Music Auto Show turns live system audio into real-time DMX lighting. A Rust serv
 
 ## Requirements
 
-- Rust 1.88 or newer
-- Bun 1.3.13 or a compatible newer release
+- Rust 1.94 or newer
+- The Bun version in [`.bun-version`](.bun-version)
 - Network access on the first run if the BeatNet+ checkpoint is not already available
 
-Linux builds need ALSA, udev, and PipeWire development libraries. CPAL builds its native PipeWire backend with bindgen, so Clang is also required. Audio capture does not shell out to command-line utilities.
+Linux builds need the ALSA, D-Bus, udev and PipeWire development libraries.
+CPAL uses bindgen to build its PipeWire backend, so install Clang as well.
 
 ```bash
 # Debian or Ubuntu

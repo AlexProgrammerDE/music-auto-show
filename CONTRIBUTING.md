@@ -12,15 +12,17 @@ Keep each change focused. Avoid unrelated formatting and dependency updates.
 
 ## Prepare a checkout
 
-Use Rust and the Bun version in `.bun-version`. Install native audio/USB prerequisites from [README](README.md).
+Use the Rust minimum in [`Cargo.toml`](Cargo.toml) and the Bun version in [`.bun-version`](.bun-version).
+Install the [native audio and USB prerequisites](README.md#requirements) first.
 
 ```bash
 bun install --frozen-lockfile
 bun install --cwd frontend --frozen-lockfile
+bunx --no-install lefthook validate
+bunx --no-install lefthook check-install
 ```
 
 Run the commands below from the repository root unless a command names another directory.
-On Windows, use `gradlew.bat` in place of `./gradlew` for Gradle commands.
 
 ## Repository layout
 
@@ -36,6 +38,10 @@ On Windows, use `gradlew.bat` in place of `./gradlew` for Gradle commands.
 bun run check
 cargo fmt --all -- --check
 ```
+
+When changing Rust dependencies, also run `cargo +1.94.0 test --locked --all-targets`
+on Linux x86-64. The current Candle build uses a CPU feature check that needs
+Rust 1.94 on that platform.
 
 Read [AGENTS.md](AGENTS.md). Start with `cargo run -- --simulate` for local work. Real audio/DMX changes also need a hardware check. Keep the real-time path bounded and preserve fallback behavior. Change protobuf definitions first, then run `bun run proto:generate`. Do not edit generated frontend files or preset UI components. Do not commit model checkpoints. A release build uses `bun run build`.
 
