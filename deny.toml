@@ -6,6 +6,7 @@ unmaintained = "workspace"
 unsound = "all"
 yanked = "deny"
 ignore = [
+    { id = "RUSTSEC-2026-0724", expiry = "2027-01-26", allow = ["nowhear"], reason = "nowhear still requires zbus 5.18.0. A local D-Bus message can interrupt desktop integration." },
     # Candle 0.11 requires zip 8. These fixes start at zip 9.
     { id = "RUSTSEC-2026-0367", reason = "Candle reads checkpoint entries in memory and never extracts ZIP files." },
     { id = "RUSTSEC-2026-0368", reason = "Candle reads checkpoint entries in memory and never extracts ZIP files." },
@@ -38,6 +39,11 @@ allow = [
 multiple-versions = "warn"
 wildcards = "deny"
 allow-wildcard-paths = true
+# Limit the temporary RUSTSEC-2026-0724 exception to 5.18.0. Keep the fixed 6.x line.
+deny = [
+    { crate = "zbus:<5.18.0" },
+    { crate = "zbus:>5.18.0, <6.9.0" },
+]
 
 [sources]
 unknown-registry = "deny"
