@@ -32,7 +32,12 @@ export function recover(p: Promise<string>) { return p.catch(String) }
 export function cleanup(p: Promise<string>) { return p.finally(String) }
 `
 
-const clean = `export const recover = Effect.catch(handler)
+const clean = `import { Effect, Stream, Effect as Task, Stream as Feed } from "effect"
+import * as Flow from "effect/Stream"
+Task.catch(handler)
+Feed["catch"](handler)
+Flow.catch(handler)
+export const recover = Effect.catch(handler)
 export const stream = Stream.catch(handler)
 export const label = (name: string) => name
 `
@@ -177,6 +182,17 @@ effectTest(
   "the Effect config accepts code without them",
   () =>
     Effect.gen(function* () {
+      const shadowed = yield* lint(`import { Effect, Stream as Feed } from "effect";
+function shadow(Effect) { return Effect.catch(handler); }
+function hidden(Feed) { return Feed["catch"](handler); }
+promise.then(handler);
+promise["finally"](cleanup);`)
+      expect(shadowed).toEqual([
+        "effect-native(no-promise-chain)",
+        "effect-native(no-promise-chain)",
+        "effect-native(no-promise-chain)",
+        "effect-native(no-promise-chain)",
+      ])
       const codes = yield* lint(clean)
       expect(codes).toStrictEqual([])
     }),
