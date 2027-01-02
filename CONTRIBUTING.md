@@ -109,8 +109,6 @@ It also runs the frontend checks, Clippy, and Rust tests when their inputs chang
 Install cargo-deny 0.22.3 for pushes that change `Cargo.toml`, `Cargo.lock`, or `deny.toml`.
 Run `cargo deny --locked check` to check Rust dependencies locally.
 
-On Linux, nowhear still needs zbus 5.18.0. A local D-Bus message can interrupt
-desktop integration. The [RUSTSEC-2026-0724](https://github.com/RustSec/advisory-db/blob/main/crates/zbus/RUSTSEC-2026-0724.md)
-exception covers only this version and its listed callers through January 26,
-2027. Other versions must be at least 6.9.0. When nowhear supports a fixed release,
-update the lockfile and remove the exception and both zbus bans from `deny.toml`.
+On Linux, nowhear uses the patched zbus 5.x release line. `deny.toml` requires
+zbus 5.19.3 or later on 5.x and 6.12.0 or later on 6.x, covering
+[RUSTSEC-2026-0752](https://rustsec.org/advisories/RUSTSEC-2026-0752.html).
