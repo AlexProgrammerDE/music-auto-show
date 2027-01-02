@@ -38,10 +38,10 @@ allow = [
 multiple-versions = "warn"
 wildcards = "deny"
 allow-wildcard-paths = true
-# Keep both zbus release lines above the RUSTSEC-2026-0740 fix.
+# Keep both zbus release lines at or above the RUSTSEC-2026-0752 fix.
 deny = [
-    { crate = "zbus:<5.19.2" },
-    { crate = "zbus:>=6.0.0, <6.10.0" },
+    { crate = "zbus:<5.19.3" },
+    { crate = "zbus:>=6.0.0, <6.12.0" },
 ]
 
 [sources]

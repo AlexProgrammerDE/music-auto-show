@@ -110,5 +110,5 @@ Install cargo-deny 0.22.3 for pushes that change `Cargo.toml`, `Cargo.lock`, or 
 Run `cargo deny --locked check` to check Rust dependencies locally.
 
 On Linux, nowhear uses the patched zbus 5.x release line. `deny.toml` requires
-zbus 5.19.2 or later on 5.x and 6.10.0 or later on 6.x, covering
-[RUSTSEC-2026-0740](https://rustsec.org/advisories/RUSTSEC-2026-0740.html).
+zbus 5.19.3 or later on 5.x and 6.12.0 or later on 6.x, covering
+[RUSTSEC-2026-0752](https://rustsec.org/advisories/RUSTSEC-2026-0752.html).
